@@ -4,7 +4,9 @@
 
 - First public release.
 - Inventory merges the skill registry with a filesystem sweep of the four skill
-  roots and every profile's npm packages, with per-profile counts.
+  roots and every profile's npm packages, with per-profile counts. Package
+  sweeps skip `examples`, `demo`, `samples` and `fixtures`, so a package's demo
+  personas are not listed as installed skills.
 - Disable and enable by renaming only the instruction file
   (`SKILL.md` ⇄ `SKILL.md.disabled`), for user, workspace and external skills.
 - Delete user-installed skills into a restorable trash (last 50 kept), with an

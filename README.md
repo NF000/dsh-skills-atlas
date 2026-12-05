@@ -20,7 +20,9 @@ This plugin closes that gap with the official seams only (`ctx.skills`,
 - **One inventory across profiles.** The page merges the registry with a direct
   sweep of the four skill roots and of every profile's npm packages, so bundled,
   user, workspace and external skills appear side by side with their owning
-  profile.
+  profile. A package sweep stops at one nested level and skips `examples`,
+  `demo`, `samples` and `fixtures`, so demo personas are not presented as
+  installed skills.
 - **Disable in place.** Turning a skill off renames `SKILL.md` to
   `SKILL.md.disabled`. Nothing moves, no sidecar file records intent, and
   re-enabling is the inverse rename. The filesystem provider notices the change

@@ -48,6 +48,7 @@ export const WRITE_HEADER = 'x-dsh-skills-atlas'
 /** Directories inside a package that never hold a shippable skill. */
 const SKIP_PACKAGE_DIRS = new Set([
   'node_modules', 'dist', 'lib', 'src', 'test', 'tests', '__tests__', 'coverage', '.git', '.github',
+  'examples', 'example', 'samples', 'sample', 'demo', 'demos', 'fixtures',
 ])
 
 /** Sources the filesystem provider reports for a project skill root. */

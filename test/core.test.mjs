@@ -236,13 +236,27 @@ test('trash can be emptied and restored in bulk', async () => {
 test('package folder naming is not held to the user-root rule', async () => {
   const profile = join(TMP, 'profile-naming')
   const pkg = join(profile, 'node_modules', 'named-pkg')
-  const folder = join(pkg, 'examples', 'folder-name')
+  const folder = join(pkg, 'skills', 'folder-name')
   await mkdir(folder, { recursive: true })
   await writeFile(join(folder, 'SKILL.md'), '---\nname: different-name\ndescription: a long enough description here\n---\n', 'utf8')
   const rows = await inventory({ registryRows: [], roots: [], profiles: [{ name: 'web', dir: profile }] })
   const row = rows.find((entry) => entry.name === 'different-name')
   assert.ok(row !== undefined)
   assert.equal(row.issues.includes('name-mismatch'), false)
+})
+
+test('package examples are not installed as skills', async () => {
+  const profile = join(TMP, 'profile-examples')
+  const pkg = join(profile, 'node_modules', 'demo-pkg')
+  const demo = join(pkg, 'examples', 'demo-skill')
+  const real = join(pkg, 'skills', 'real-skill')
+  await mkdir(demo, { recursive: true })
+  await mkdir(real, { recursive: true })
+  await writeFile(join(demo, 'SKILL.md'), '---\nname: demo-skill\ndescription: a long enough demo description\n---\n', 'utf8')
+  await writeFile(join(real, 'SKILL.md'), '---\nname: real-skill\ndescription: a long enough real description\n---\n', 'utf8')
+  const rows = await inventory({ registryRows: [], roots: [], profiles: [{ name: 'web', dir: profile }] })
+  assert.equal(rows.some((entry) => entry.name === 'demo-skill'), false)
+  assert.equal(rows.some((entry) => entry.name === 'real-skill'), true)
 })
 
 test('reads are confined to the known roots', async () => {
