@@ -58,13 +58,22 @@ Restart the app once, then open **Skills** in the left sidebar. Requires DSH
 | State | `Enabled`, or `Disabled` when only `SKILL.md.disabled` exists |
 | Actions | Disable/enable and delete inline, everything else behind `…` |
 
+The `…` row menu holds the full action set for that row: view, edit (only where
+the file is writable), disable/enable, copy path, show in folder, hide in list,
+and delete (only on user-level skills). In a narrow window the inline
+disable/delete buttons collapse into that same menu, so nothing becomes
+unreachable.
+
 Select rows with the checkbox column to disable, enable or delete several at
-once; the bulk bar runs one request and reports how many succeeded. The ⚠ badge
-opens a tooltip with the problems found (missing frontmatter, non-kebab name,
-name/folder mismatch, missing or very short description, symbolic link), and a
-chip filters to only the entries with problems. In a narrow window the inline
-actions collapse into the `…` row menu. `…` also offers copy path and show in
-folder.
+once; the bulk bar runs one request and reports how many succeeded, and it only
+touches the selected rows that are still visible under the current filters. The
+⚠ badge opens a tooltip with the problems found (missing frontmatter, non-kebab
+name, name/folder mismatch, missing or very short description, symbolic link),
+and a chip filters to only the entries with problems.
+
+Hiding is a browser-local view preference kept in `localStorage`, not a disk
+change; the toolbar offers a one-click clear of the whole hidden set. Table rows
+are keyboard focusable and Enter or Space opens the detail view.
 
 Filters: full-text search, scope chips, state chips, a profile picker and a sort
 order. Rows survive in a virtualised table, so a few hundred entries still
