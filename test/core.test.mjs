@@ -54,6 +54,13 @@ test('frontmatter parsing keeps quoted values and rejects junk', () => {
   assert.equal(frontmatterOf('no frontmatter'), null)
 })
 
+test('frontmatter parsing unfolds block descriptions', () => {
+  const literal = frontmatterOf('---\nname: demo\ndescription: |\n  First line.\n  Second line.\n---\nbody')
+  assert.equal(literal.data.description, 'First line.\nSecond line.')
+  const folded = frontmatterOf('---\nname: demo\ndescription: >-\n  First line.\n  Second line.\n---\nbody')
+  assert.equal(folded.data.description, 'First line. Second line.')
+})
+
 test('content validation enforces a kebab-case name and a description', () => {
   assert.deepEqual(validateSkillContent('---\nname: good-name\ndescription: d\n---\n'), { name: 'good-name', description: 'd' })
   assert.throws(() => validateSkillContent('---\nname: Bad Name\ndescription: d\n---\n'), /kebab-case/)

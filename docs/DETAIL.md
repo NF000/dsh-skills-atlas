@@ -14,9 +14,8 @@ places at once:
   that owns them.
 
 Each row shows the skill's name, description, profile and scope, its state, and
-its actions. Search covers name, description, path, profile and source; chips
-filter by scope and state; a picker filters by profile; a sort control orders by
-name, state or profile.
+its actions. Search covers name, description, path, profile and source; the
+**Filter** panel groups scope and state, and the list is always sorted by name.
 
 ## Actions and what they touch
 
@@ -34,14 +33,6 @@ name, state or profile.
 | Copy path | Copies the entry path to the clipboard; no disk change |
 | Show in folder | Opens the platform file manager at the entry; no disk change |
 | Hide in list | Nothing: a browser-local filter for this page |
-
-## Problems it reports
-
-Rows carry a warning badge when the entry would be ignored or mis-described by
-the registry: missing or unparsable frontmatter, a name that is not kebab-case,
-a name that differs from the folder, a missing or very short description, and
-symbolic links. The badge tooltip lists them and a chip filters the table down
-to those rows.
 
 ## Limits worth knowing
 

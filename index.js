@@ -113,10 +113,23 @@ export function frontmatterOf(text) {
   const match = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text)
   if (match === null) return null
   const data = {}
-  for (const line of match[1].split(/\r?\n/)) {
-    const pair = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line)
+  const lines = match[1].split(/\r?\n/)
+  for (let index = 0; index < lines.length; index += 1) {
+    const pair = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(lines[index])
     if (pair === null) continue
-    data[pair[1]] = pair[2].trim().replace(/^['"]/, '').replace(/['"]$/, '')
+    let value = pair[2].trim()
+    if (/^[|>][+-]?$/.test(value)) {
+      const folded = value.startsWith('>')
+      const parts = []
+      while (index + 1 < lines.length && (lines[index + 1].trim() === '' || /^\s/.test(lines[index + 1]))) {
+        index += 1
+        parts.push(lines[index].replace(/^\s+/, ''))
+      }
+      value = parts.join(folded ? ' ' : '\n').trim()
+    } else {
+      value = value.replace(/^['"]/, '').replace(/['"]$/, '')
+    }
+    data[pair[1]] = value
   }
   return { data, body: text.slice(match[0].length) }
 }

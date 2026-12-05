@@ -17,7 +17,7 @@
   same-origin check; symbolic links are read-only.
 - Select rows and disable, enable or delete them in one batch (up to 200 paths
   per request, per-path results in the UI toast).
-- `…` row menu with view, edit, copy path, show in folder and hide; the inline
+- `…` row menu with view, copy path, show in folder and hide; the inline
   actions collapse into that menu below 1080 px.
 - The page is titled **Skills** in every locale. The **Filter** panel keeps only
   scope and state; search covers the rest and the list is always sorted by name.
@@ -37,5 +37,10 @@
   renamed or rewritten.
 - The page reads the trash once on load, so the toolbar button shows its count
   without opening it.
+- Frontmatter block descriptions (`description: |` and `>-`) are unfolded into
+  their text instead of being shown as the raw marker.
+- Changing a filter clears the selection, batch buttons disable when the
+  selection has no eligible row, and a failed trash read shows an error instead
+  of "the trash is empty".
 - English and Simplified Chinese UI, one original SVG icon, no runtime
   dependencies.

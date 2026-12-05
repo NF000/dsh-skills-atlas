@@ -61,6 +61,7 @@ window.__ModuleLoader__.load({
       linkBadge: '链接',
       trash: '回收站',
       trashEmpty: '回收站是空的。',
+      trashError: '回收站加载失败。',
       trashTitle: '回收站',
       trashRestore: '恢复',
       trashRestoreAll: '全部恢复',
@@ -112,7 +113,6 @@ window.__ModuleLoader__.load({
       bulkDone: '完成：成功 {ok} 个，失败 {failed} 个',
       menu: '更多操作',
       viewAction: '查看',
-      editAction: '编辑',
       copyPath: '复制路径',
       copied: '已复制路径',
       reveal: '在文件夹中显示',
@@ -164,6 +164,7 @@ window.__ModuleLoader__.load({
       linkBadge: 'Linked',
       trash: 'Trash',
       trashEmpty: 'The trash is empty.',
+      trashError: 'Could not load the trash.',
       trashTitle: 'Trash',
       trashRestore: 'Restore',
       trashRestoreAll: 'Restore all',
@@ -215,7 +216,6 @@ window.__ModuleLoader__.load({
       bulkDone: 'Done: {ok} succeeded, {failed} failed',
       menu: 'More actions',
       viewAction: 'View',
-      editAction: 'Edit',
       copyPath: 'Copy path',
       copied: 'Path copied',
       reveal: 'Show in folder',
@@ -521,6 +521,7 @@ window.__ModuleLoader__.load({
       const [expandedKey, setExpandedKey] = React.useState(null)
       const [filterOpen, setFilterOpen] = React.useState(false)
       const listSeq = React.useRef(0)
+      const trashSeq = React.useRef(0)
       const detailSeq = React.useRef(0)
       const rootRef = React.useRef(null)
       const filterRef = React.useRef(null)
@@ -557,9 +558,17 @@ window.__ModuleLoader__.load({
         }
       }, [filterOpen])
 
+      // A filter change hides rows from the current view, so drop the old
+      // selection instead of keeping keys the bulk bar can no longer act on.
+      React.useEffect(() => {
+        setSelected([])
+        setExpandedKey(null)
+      }, [query, scope, stateFilter])
+
       const commitHidden = React.useCallback((next) => {
         setHidden(next)
         writeHidden(next)
+        setSelected((previous) => previous.filter((key) => !next.includes(key)))
       }, [])
 
       const notify = React.useCallback((next) => {
@@ -588,8 +597,12 @@ window.__ModuleLoader__.load({
               complete: body !== null && typeof body === 'object' ? body.complete !== false : false,
               profiles: body !== null && typeof body === 'object' && Array.isArray(body.profiles) ? body.profiles : [],
             })
+            setSelected((previous) => previous.filter((key) => rows.some((row) => row.key === key)))
           })
-          .catch((error) => setCatalog({ status: 'error', rows: [], complete: true, profiles: [], message: messageOf(error) }))
+          .catch((error) => {
+            if (seq !== listSeq.current) return
+            setCatalog({ status: 'error', rows: [], complete: true, profiles: [], message: messageOf(error) })
+          })
       }, [])
 
       React.useEffect(() => {
@@ -597,11 +610,22 @@ window.__ModuleLoader__.load({
       }, [load])
 
       const loadTrash = React.useCallback(() => {
+        const seq = trashSeq.current + 1
+        trashSeq.current = seq
         setTrash((previous) => ({ ...previous, status: 'loading' }))
         fetch(apiUrl(`${API}/trash`), { headers: { accept: 'application/json' }, cache: 'no-store' })
-          .then((response) => response.json())
-          .then((body) => setTrash({ status: 'ready', rows: Array.isArray(body?.trash) ? body.trash : [] }))
-          .catch((error) => setTrash({ status: 'error', rows: [], message: messageOf(error) }))
+          .then((response) => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+            return response.json()
+          })
+          .then((body) => {
+            if (seq !== trashSeq.current) return
+            setTrash({ status: 'ready', rows: Array.isArray(body?.trash) ? body.trash : [] })
+          })
+          .catch((error) => {
+            if (seq !== trashSeq.current) return
+            setTrash({ status: 'error', rows: [], message: messageOf(error) })
+          })
       }, [])
 
       // The trash count is visible from the list, so read it once up front.
@@ -787,13 +811,16 @@ window.__ModuleLoader__.load({
         return [...filtered].sort((left, right) => left.name.localeCompare(right.name))
       }, [catalog.rows, query, scope, stateFilter, hiddenSet])
 
+      /** The selected visible rows that support one batch action. */
+      const bulkTargets = React.useCallback((action) => visible
+        .filter((row) => selectedSet.has(row.key))
+        .filter((row) => (action === 'delete' ? row.deletable : row.writable))
+        .map((row) => row.path ?? row.entry)
+        .filter((path) => typeof path === 'string' && path !== ''), [visible, selectedSet])
+
       /** Run one batch action over the selected, visible and eligible rows. */
       const runBulk = React.useCallback(async (action) => {
-        const targets = visible
-          .filter((row) => selectedSet.has(row.key))
-          .filter((row) => (action === 'delete' ? row.deletable : row.writable))
-          .map((row) => row.path ?? row.entry)
-          .filter((path) => typeof path === 'string' && path !== '')
+        const targets = bulkTargets(action)
         if (targets.length === 0) return
         setBulkBusy(true)
         const payload = await write('batch', { action, paths: targets })
@@ -805,7 +832,7 @@ window.__ModuleLoader__.load({
         setSelected([])
         load()
         loadTrash()
-      }, [visible, selectedSet, write, notify, load, loadTrash, t])
+      }, [bulkTargets, write, notify, load, loadTrash, t])
 
       const chip = (value, label, active, onClick) => h('button', {
         key: value,
@@ -862,12 +889,6 @@ window.__ModuleLoader__.load({
         const items = [
           { key: 'view', label: t('viewAction'), run: () => openRow(row) },
         ]
-        if (row.editable) {
-          items.push({ key: 'edit', label: t('editAction'), run: () => {
-            setExpandedKey(null)
-            openRow(row)
-          } })
-        }
         if (row.writable) {
           items.push({
             key: 'toggle',
@@ -1047,9 +1068,9 @@ window.__ModuleLoader__.load({
             ? null
             : h('div', { className: 'saw-bulk' },
               h('span', null, t('selected', { count: String(selected.length) })),
-              h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy, onClick: () => runBulk('disable') }, t('bulkDisable')),
-              h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy, onClick: () => runBulk('enable') }, t('bulkEnable')),
-              h('button', { type: 'button', className: 'saw-btn saw-btnDanger', disabled: bulkBusy, onClick: () => runBulk('delete') }, t('bulkDelete')),
+              h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy || bulkTargets('disable').length === 0, onClick: () => runBulk('disable') }, t('bulkDisable')),
+              h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy || bulkTargets('enable').length === 0, onClick: () => runBulk('enable') }, t('bulkEnable')),
+              h('button', { type: 'button', className: 'saw-btn saw-btnDanger', disabled: bulkBusy || bulkTargets('delete').length === 0, onClick: () => runBulk('delete') }, t('bulkDelete')),
               h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy, onClick: () => setSelected([]) }, t('clearSelection'))),
           catalog.complete === false ? h('p', { className: 'saw-note' }, t('incomplete')) : null,
           compact ? h('p', { className: 'saw-note' }, t('compactHint')) : null,
@@ -1137,7 +1158,11 @@ window.__ModuleLoader__.load({
             disabled: trash.rows.length === 0,
             onClick: () => setPurgeOpen(true),
           }, t('trashPurge'))),
-        trash.status === 'loading' && trash.rows.length === 0
+        trash.status === 'error'
+          ? h('div', { className: 'saw-error' },
+            h('p', { className: 'saw-errorText' }, `${t('trashError')} ${trash.message ?? ''}`),
+            h('button', { type: 'button', className: 'saw-btn', onClick: loadTrash }, t('retry')))
+          : trash.status === 'loading' && trash.rows.length === 0
           ? h('div', { className: 'saw-empty' }, t('loading'))
           : trash.rows.length === 0
             ? h('div', { className: 'saw-empty' }, t('trashEmpty'))

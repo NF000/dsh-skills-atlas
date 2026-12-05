@@ -60,9 +60,9 @@ Restart the app once, then open **Skills** in the left sidebar. Requires DSH
 | State | `Enabled`, or `Disabled` when only `SKILL.md.disabled` exists |
 | Actions | Disable/enable and delete inline, everything else behind `…` |
 
-The `…` row menu holds the full action set for that row: view, edit (only where
-the file is writable), disable/enable, copy path, show in folder, hide in list,
-and delete (only on user-level skills). In a narrow window the inline
+The `…` row menu holds the row actions: view, disable/enable, copy path, show in
+folder, hide in list, and delete (only on user-level skills). Editing starts from
+the detail page, where the file is writable. In a narrow window the inline
 disable/delete buttons collapse into that same menu, so nothing becomes
 unreachable.
 
