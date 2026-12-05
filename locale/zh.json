@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Skills图鉴",
+    "title": "Skills",
     "description": "把整台机器能读到的 skill 汇到一页：用户级、工作区级、插件包内置，以及 desktop / web / headless 各档案里 npm 包自带的外部库。支持搜索筛选、查看与编辑 SKILL.md、把 SKILL.md 原地改名为 SKILL.md.disabled 来停用或恢复，并把用户自己装的 skill 移入可恢复的回收站。",
     "detail": "docs/DETAIL.md"
   }

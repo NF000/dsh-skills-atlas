@@ -20,6 +20,9 @@
   badge counts them and a chip filters to only the affected rows.
 - `…` row menu with view, edit, copy path, show in folder and hide; the inline
   actions collapse into that menu below 1080 px.
+- The page is titled **Skills** in every locale. Scope, state, profile, sort and
+  the two toggles now sit in one **Filter** panel instead of a row of chips; the
+  button counts active filters and the panel closes on an outside click or Esc.
 - Trash view shows when each entry was deleted, restores all entries whose
   origin is still free, and can be emptied after confirmation.
 - The hidden set is listed in the page with a one-click clear, and table rows

@@ -18,11 +18,16 @@ window.__ModuleLoader__.load({
     const COMPACT_WIDTH = 1080
 
     const zh = {
-      nav: 'Skills图鉴',
-      title: 'Skills图鉴',
+      nav: 'Skills',
+      title: 'Skills',
       subtitle: '共 {count} 个 · 启用 {enabled} · 停用 {disabled} · 隐藏 {hidden}',
       searchPlaceholder: '搜索名称、描述、路径或档案',
       searchLabel: '搜索 skill',
+      filter: '筛选',
+      filterPanel: '筛选条件',
+      resetFilters: '重置',
+      done: '完成',
+      activeFilters: '已启用 {count} 个筛选条件',
       scopeLabel: '按作用域筛选',
       stateLabel: '按状态筛选',
       profileLabel: '按档案筛选',
@@ -133,10 +138,15 @@ window.__ModuleLoader__.load({
 
     const en = {
       nav: 'Skills',
-      title: 'Skills atlas',
+      title: 'Skills',
       subtitle: '{count} skills · {enabled} enabled · {disabled} disabled · {hidden} hidden',
       searchPlaceholder: 'Search name, description, path, or profile',
       searchLabel: 'Search skills',
+      filter: 'Filter',
+      filterPanel: 'Filter skills',
+      resetFilters: 'Reset',
+      done: 'Done',
+      activeFilters: '{count} filters active',
       scopeLabel: 'Filter by scope',
       stateLabel: 'Filter by state',
       profileLabel: 'Filter by profile',
@@ -264,10 +274,21 @@ window.__ModuleLoader__.load({
       '.saw-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4f6ef7);outline-offset:1px}',
       '.saw-btnDanger{color:var(--dsw-alias-state-error-primary,#dc2626);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 45%,transparent)}',
       '.saw-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-      '.saw-search{font:inherit;font-size:13px;height:30px;width:240px;max-width:100%;box-sizing:border-box;padding:0 10px;border-radius:8px;',
+      '.saw-search{font:inherit;font-size:13px;height:30px;width:auto;flex:1 1 260px;min-width:180px;max-width:100%;box-sizing:border-box;padding:0 10px;border-radius:8px;',
       'color:var(--dsw-alias-label-primary,#1f2328);background:var(--dsw-alias-bg-layer-1,#fff);',
       'border:1px solid var(--dsw-alias-border-l2,#d9dde3)}',
       '.saw-search:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4f6ef7);outline-offset:1px}',
+      '.saw-filterWrap{position:relative;display:flex;align-items:center}',
+      '.saw-filterBtn{display:inline-flex;align-items:center;gap:6px}',
+      '.saw-filterCount{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;',
+      'font-size:10px;line-height:16px;color:#fff;background:var(--dsw-alias-brand-primary,#4f6ef7)}',
+      '.saw-filterPanel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:280px;max-height:min(560px,calc(100vh - 160px));',
+      'overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;',
+      'background:var(--dsw-alias-bg-base,#fff);border:1px solid var(--dsw-alias-border-l1,#e5e7eb);box-shadow:0 16px 40px rgba(15,23,42,.18)}',
+      '.saw-filterGroup{display:flex;flex-direction:column;gap:6px}',
+      '.saw-filterLabel{font-size:11px;line-height:16px;font-weight:600;color:var(--dsw-alias-label-secondary,#5c6570)}',
+      '.saw-filterGroup .saw-select{width:100%;box-sizing:border-box}',
+      '.saw-filterFoot{display:flex;justify-content:flex-end;gap:8px;padding-top:2px}',
       '.saw-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
       '.saw-chip{font:inherit;font-size:12px;line-height:18px;height:26px;padding:0 10px;border-radius:999px;cursor:pointer;',
       'color:var(--dsw-alias-label-secondary,#5c6570);background:transparent;border:1px solid var(--dsw-alias-border-l1,#e5e7eb)}',
@@ -541,9 +562,11 @@ window.__ModuleLoader__.load({
       const [compact, setCompact] = React.useState(false)
       const [expandedKey, setExpandedKey] = React.useState(null)
       const [issueOnly, setIssueOnly] = React.useState(false)
+      const [filterOpen, setFilterOpen] = React.useState(false)
       const listSeq = React.useRef(0)
       const detailSeq = React.useRef(0)
       const rootRef = React.useRef(null)
+      const filterRef = React.useRef(null)
 
       const hiddenSet = React.useMemo(() => new Set(hidden), [hidden])
       const selectedSet = React.useMemo(() => new Set(selected), [selected])
@@ -559,6 +582,23 @@ window.__ModuleLoader__.load({
         observer.observe(node)
         return () => observer.disconnect()
       }, [])
+
+      // The filter panel closes on an outside click or Escape.
+      React.useEffect(() => {
+        if (!filterOpen) return undefined
+        const onPointer = (event) => {
+          if (filterRef.current !== null && !filterRef.current.contains(event.target)) setFilterOpen(false)
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') setFilterOpen(false)
+        }
+        document.addEventListener('mousedown', onPointer)
+        document.addEventListener('keydown', onKey)
+        return () => {
+          document.removeEventListener('mousedown', onPointer)
+          document.removeEventListener('keydown', onKey)
+        }
+      }, [filterOpen])
 
       const commitHidden = React.useCallback((next) => {
         setHidden(next)
@@ -836,6 +876,69 @@ window.__ModuleLoader__.load({
         onClick,
       }, label)
 
+      const activeFilters = [scope !== 'all', stateFilter !== 'all', profileFilter !== 'all', sort !== 'name', issueOnly]
+        .filter(Boolean).length
+
+      const clearFilters = () => {
+        setScope('all')
+        setStateFilter('all')
+        setProfileFilter('all')
+        setSort('name')
+        setIssueOnly(false)
+      }
+
+      /** One compact panel instead of a row of chips in the toolbar. */
+      const renderFilterPanel = () => h('div', {
+        className: 'saw-filterPanel',
+        role: 'dialog',
+        'aria-label': t('filterPanel'),
+      },
+      h('div', { className: 'saw-filterGroup' },
+        h('span', { className: 'saw-filterLabel' }, t('scopeLabel')),
+        h('div', { className: 'saw-chips' },
+          [chip('all', t('all'), scope === 'all', () => setScope('all'))].concat(
+            availableScopes.map((entry) => chip(entry, scopeLabel(entry, t), scope === entry, () => setScope(entry))),
+          ))),
+      h('div', { className: 'saw-filterGroup' },
+        h('span', { className: 'saw-filterLabel' }, t('stateLabel')),
+        h('div', { className: 'saw-chips' },
+          [chip('all', t('all'), stateFilter === 'all', () => setStateFilter('all'))].concat([
+            chip('enabled', t('stateEnabled'), stateFilter === 'enabled', () => setStateFilter('enabled')),
+            chip('disabled', t('stateDisabled'), stateFilter === 'disabled', () => setStateFilter('disabled')),
+          ]))),
+      profiles.length > 1
+        ? h('label', { className: 'saw-filterGroup' },
+          h('span', { className: 'saw-filterLabel' }, t('profileLabel')),
+          h('select', {
+            className: 'saw-select', value: profileFilter,
+            onChange: (event) => setProfileFilter(event.target.value),
+          }, [h('option', { key: 'all', value: 'all' }, t('all'))].concat(
+            profiles.map((entry) => h('option', { key: entry, value: entry }, entry === 'shared' ? t('shared') : entry)),
+          )))
+        : null,
+      h('label', { className: 'saw-filterGroup' },
+        h('span', { className: 'saw-filterLabel' }, t('sortLabel')),
+        h('select', {
+          className: 'saw-select', value: sort,
+          onChange: (event) => setSort(event.target.value),
+        }, [
+          h('option', { key: 'name', value: 'name' }, t('sortName')),
+          h('option', { key: 'state', value: 'state' }, t('sortState')),
+          h('option', { key: 'profile', value: 'profile' }, t('sortProfile')),
+        ])),
+      h('div', { className: 'saw-filterGroup' },
+        counts.issues === 0
+          ? null
+          : h('div', { className: 'saw-chips' },
+            chip('issues', t('issueFilterOnly', { count: String(counts.issues) }), issueOnly, () => setIssueOnly((value) => !value))),
+        counts.hidden === 0
+          ? null
+          : h('div', { className: 'saw-chips' },
+            chip('hidden', showHidden ? t('hideHidden') : t('showHidden', { count: String(counts.hidden) }), showHidden, () => setShowHidden((value) => !value)))),
+      h('div', { className: 'saw-filterFoot' },
+        h('button', { type: 'button', className: 'saw-btn', onClick: clearFilters }, t('resetFilters')),
+        h('button', { type: 'button', className: 'saw-btn', onClick: () => setFilterOpen(false) }, t('done'))))
+
       /** Localized label for one issue code. */
       const issueLabel = (code) => {
         if (code === 'no-frontmatter') return t('issueNoFrontmatter')
@@ -1042,38 +1145,17 @@ window.__ModuleLoader__.load({
               type: 'search', className: 'saw-search', value: query, placeholder: t('searchPlaceholder'),
               'aria-label': t('searchLabel'), onChange: (event) => setQuery(event.target.value),
             }),
-            h('div', { className: 'saw-chips', role: 'group', 'aria-label': t('scopeLabel') },
-              [chip('all', t('all'), scope === 'all', () => setScope('all'))].concat(
-                availableScopes.map((entry) => chip(entry, scopeLabel(entry, t), scope === entry, () => setScope(entry))),
-              )),
-            h('span', { className: 'saw-divider', 'aria-hidden': 'true' }),
-            h('div', { className: 'saw-chips', role: 'group', 'aria-label': t('stateLabel') },
-              [chip('all', t('all'), stateFilter === 'all', () => setStateFilter('all'))].concat([
-                chip('enabled', t('stateEnabled'), stateFilter === 'enabled', () => setStateFilter('enabled')),
-                chip('disabled', t('stateDisabled'), stateFilter === 'disabled', () => setStateFilter('disabled')),
-              ])),
-            counts.issues === 0
-              ? null
-              : h('div', { className: 'saw-chips' },
-                chip('issues', t('issueFilterOnly', { count: String(counts.issues) }), issueOnly, () => setIssueOnly((value) => !value))),
-            profiles.length > 1
-              ? h('select', {
-                className: 'saw-select', 'aria-label': t('profileLabel'), value: profileFilter,
-                onChange: (event) => setProfileFilter(event.target.value),
-              }, [h('option', { key: 'all', value: 'all' }, `${t('all')}`)].concat(
-                profiles.map((entry) => h('option', { key: entry, value: entry }, entry === 'shared' ? t('shared') : entry)),
-              ))
-              : null,
-            h('select', {
-              className: 'saw-select', 'aria-label': t('sortLabel'), value: sort,
-              onChange: (event) => setSort(event.target.value),
-            }, [
-              h('option', { key: 'name', value: 'name' }, t('sortName')),
-              h('option', { key: 'state', value: 'state' }, t('sortState')),
-              h('option', { key: 'profile', value: 'profile' }, t('sortProfile')),
-            ]),
-            counts.hidden === 0 ? null : h('button', { type: 'button', className: 'saw-btn', onClick: () => setShowHidden((value) => !value) },
-              showHidden ? t('hideHidden') : t('showHidden', { count: String(counts.hidden) })),
+            h('div', { className: 'saw-filterWrap', ref: filterRef },
+              h('button', {
+                type: 'button',
+                className: 'saw-btn saw-filterBtn',
+                'aria-expanded': filterOpen,
+                'aria-label': activeFilters === 0 ? t('filter') : `${t('filter')}: ${t('activeFilters', { count: String(activeFilters) })}`,
+                onClick: () => setFilterOpen((value) => !value),
+              },
+              t('filter'),
+              activeFilters === 0 ? null : h('span', { className: 'saw-filterCount' }, String(activeFilters))),
+              filterOpen ? renderFilterPanel() : null),
             h('button', { type: 'button', className: 'saw-btn', onClick: () => { loadTrash(); setView({ mode: 'trash' }) } },
               trash.rows.length === 0 ? t('trash') : `${t('trash')} (${trash.rows.length})`)),
           selected.length === 0

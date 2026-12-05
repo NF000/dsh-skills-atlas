@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Skills atlas",
+    "title": "Skills",
     "description": "One page for every skill this DSH installation can reach: user, workspace, plugin-bundled and external package skills across the desktop, web and headless profiles. Search, filter, open a skill, edit its SKILL.md, disable or restore it by renaming SKILL.md in place, and move user skills into a trash you can restore.",
     "detail": "docs/DETAIL.md"
   }
