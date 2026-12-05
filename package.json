@@ -58,10 +58,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/your-name/dsh-skills-atlas.git"
+    "url": "git+https://github.com/NF000/dsh-skills-atlas.git"
   },
-  "homepage": "https://github.com/your-name/dsh-skills-atlas#readme",
+  "homepage": "https://github.com/NF000/dsh-skills-atlas#readme",
   "bugs": {
-    "url": "https://github.com/your-name/dsh-skills-atlas/issues"
+    "url": "https://github.com/NF000/dsh-skills-atlas/issues"
   }
 }

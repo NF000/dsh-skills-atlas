@@ -4,3 +4,8 @@ node_modules/
 .DS_Store
 test/.tmp/
 test/.tmp-routes/
+
+# Local-only notes: publishing steps, tokens, machine-specific paths.
+PUBLISH.local.md
+*.local.md
+*.local.*
