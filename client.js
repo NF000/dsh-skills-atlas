@@ -96,6 +96,34 @@ window.__ModuleLoader__.load({
       busy: '处理中…',
       hiddenCount: '已隐藏 {count} 个',
       sourceLink: '符号链接，只读',
+      issues: '问题',
+      issueFilterAll: '不看问题',
+      issueFilterOnly: '只看有问题的（{count}）',
+      issueBadge: '{count} 个问题',
+      issueNoFrontmatter: '缺少 frontmatter',
+      issueMissingName: '缺少 name',
+      issueInvalidName: 'name 不是 kebab-case',
+      issueMissingDescription: '缺少 description',
+      issueShortDescription: 'description 太短',
+      issueNameMismatch: 'name 与目录名不一致',
+      issueLink: '符号链接（只读）',
+      selectAll: '全选',
+      selectRow: '选择 {name}',
+      selected: '已选 {count} 个',
+      bulkDisable: '批量停用',
+      bulkEnable: '批量启用',
+      bulkDelete: '批量删除',
+      clearSelection: '取消选择',
+      bulkDone: '完成：成功 {ok} 个，失败 {failed} 个',
+      menu: '更多操作',
+      viewAction: '查看',
+      editAction: '编辑',
+      copyPath: '复制路径',
+      copied: '已复制路径',
+      reveal: '在文件夹中显示',
+      revealed: '已在文件管理器中打开',
+      revealFailed: '无法打开文件夹：{message}',
+      compactHint: '窗口较窄，操作收进了「…」菜单。',
     }
 
     const en = {
@@ -179,6 +207,34 @@ window.__ModuleLoader__.load({
       busy: 'Working…',
       hiddenCount: '{count} hidden',
       sourceLink: 'Symbolic link, read-only',
+      issues: 'Problems',
+      issueFilterAll: 'Ignore problems',
+      issueFilterOnly: 'Only problems ({count})',
+      issueBadge: '{count} problems',
+      issueNoFrontmatter: 'Missing frontmatter',
+      issueMissingName: 'Missing name',
+      issueInvalidName: 'Name is not kebab-case',
+      issueMissingDescription: 'Missing description',
+      issueShortDescription: 'Description is very short',
+      issueNameMismatch: 'Name differs from folder name',
+      issueLink: 'Symbolic link (read-only)',
+      selectAll: 'Select all',
+      selectRow: 'Select {name}',
+      selected: '{count} selected',
+      bulkDisable: 'Disable selected',
+      bulkEnable: 'Enable selected',
+      bulkDelete: 'Delete selected',
+      clearSelection: 'Clear selection',
+      bulkDone: 'Done: {ok} succeeded, {failed} failed',
+      menu: 'More actions',
+      viewAction: 'View',
+      editAction: 'Edit',
+      copyPath: 'Copy path',
+      copied: 'Path copied',
+      reveal: 'Show in folder',
+      revealed: 'Opened in the file manager',
+      revealFailed: 'Could not open the folder: {message}',
+      compactHint: 'The window is narrow, so actions live behind “…”',
     }
 
     const SCOPES = ['user', 'workspace', 'plugin', 'external', 'other']
@@ -222,17 +278,31 @@ window.__ModuleLoader__.load({
       'padding:9px 12px;border-bottom:1px solid var(--dsw-alias-border-l1,#e5e7eb)}',
       '.saw-table td{padding:9px 12px;border-bottom:1px solid var(--dsw-alias-border-l1,#eef0f4);vertical-align:middle;',
       'font-size:13px;line-height:20px;overflow:hidden}',
+      '.saw-colSelect{width:36px}',
       '.saw-colName{width:24%}',
       '.saw-colDesc{width:auto}',
       '.saw-colWhere{width:23%}',
       '.saw-colState{width:92px}',
-      '.saw-colActions{width:190px}',
+      '.saw-colActions{width:170px}',
+      '.saw-selectBox{width:15px;height:15px;cursor:pointer;accent-color:var(--dsw-alias-brand-primary,#4f6ef7)}',
+      '.saw-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;font-size:12px;',
+      'background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4f6ef7) 8%,transparent);',
+      'border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#4f6ef7) 30%,transparent)}',
+      '.saw-expanded td{background:var(--dsw-alias-bg-layer-2,#f3f4f6)}',
+      '.saw-expandedRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
+      '.saw-issueBadge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;',
+      'font-size:11px;white-space:nowrap;color:var(--dsw-alias-state-warning-primary,#b45309);',
+      'background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#b45309) 12%,transparent)}',
       '.saw-row{content-visibility:auto;contain-intrinsic-size:auto 40px;cursor:pointer}',
       '.saw-row:hover td{background:color-mix(in srgb,var(--dsw-alias-label-primary,#1f2328) 4%,transparent)}',
       '.saw-row[data-disabled="true"] td:not(.saw-colActions){opacity:.64}',
       '.saw-row[data-disabled="true"] .saw-colActions{opacity:1}',
       '.saw-name{display:block;width:100%;font:inherit;font-size:13px;line-height:20px;font-weight:600;color:inherit;',
       'background:none;border:none;padding:0;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.saw-nameCell{display:flex;align-items:center;gap:6px;min-width:0}',
+      '.saw-nameCell .saw-name{flex:1 1 auto;min-width:0}',
+      '.saw-table th.saw-colSelect,.saw-table td.saw-colSelect{padding-right:0}',
+      '.saw-row[data-selected="true"] td{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4f6ef7) 6%,transparent)}',
       '.saw-name:hover{color:var(--dsw-alias-brand-primary,#4f6ef7);text-decoration:underline}',
       '.saw-desc{color:var(--dsw-alias-label-secondary,#5c6570);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;',
       'overflow:hidden;overflow-wrap:anywhere}',
@@ -358,6 +428,7 @@ window.__ModuleLoader__.load({
         deletable: value.deletable === true,
         editable: value.editable === true,
         link: value.link === true,
+        issues: Array.isArray(value.issues) ? value.issues.filter((entry) => typeof entry === 'string') : [],
         source: typeof value.source === 'string' ? value.source : '',
       }
     }
@@ -455,10 +526,29 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(null)
       const [toast, setToast] = React.useState(null)
       const [trash, setTrash] = React.useState({ status: 'idle', rows: [] })
+      const [selected, setSelected] = React.useState([])
+      const [bulkBusy, setBulkBusy] = React.useState(false)
+      const [compact, setCompact] = React.useState(false)
+      const [expandedKey, setExpandedKey] = React.useState(null)
+      const [issueOnly, setIssueOnly] = React.useState(false)
       const listSeq = React.useRef(0)
       const detailSeq = React.useRef(0)
+      const rootRef = React.useRef(null)
 
       const hiddenSet = React.useMemo(() => new Set(hidden), [hidden])
+      const selectedSet = React.useMemo(() => new Set(selected), [selected])
+
+      // A narrow panel moves the row actions into an expandable menu row.
+      React.useEffect(() => {
+        const node = rootRef.current
+        if (node === null || typeof ResizeObserver === 'undefined') return
+        const observer = new ResizeObserver((entries) => {
+          const width = entries[0]?.contentRect?.width ?? node.clientWidth
+          setCompact(width > 0 && width < 1080)
+        })
+        observer.observe(node)
+        return () => observer.disconnect()
+      }, [])
 
       const commitHidden = React.useCallback((next) => {
         setHidden(next)
@@ -604,6 +694,44 @@ window.__ModuleLoader__.load({
         openRow({ ...row, path: outcome.path })
       }, [write, load, openRow, notify, t])
 
+      /** Copy one entry path to the clipboard. */
+      const copyPath = React.useCallback(async (path) => {
+        if (typeof path !== 'string' || path === '') return
+        try {
+          await navigator.clipboard.writeText(path)
+          notify({ kind: 'ok', text: t('copied') })
+        } catch (error) {
+          notify({ kind: 'error', text: t('failed', { message: messageOf(error) }) })
+        }
+      }, [notify, t])
+
+      /** Ask the Host to reveal one entry in the platform file manager. */
+      const reveal = React.useCallback(async (path) => {
+        if (typeof path !== 'string' || path === '') return
+        const outcome = await write('reveal', { path })
+        if (outcome !== null) notify({ kind: 'ok', text: t('revealed') })
+      }, [write, notify, t])
+
+      /** Run one batch action over the selected, eligible rows. */
+      const runBulk = React.useCallback(async (action) => {
+        const targets = catalog.rows
+          .filter((row) => selectedSet.has(row.key))
+          .filter((row) => (action === 'delete' ? row.deletable : row.writable))
+          .map((row) => row.path ?? row.entry)
+          .filter((path) => typeof path === 'string' && path !== '')
+        if (targets.length === 0) return
+        setBulkBusy(true)
+        const payload = await write('batch', { action, paths: targets })
+        setBulkBusy(false)
+        if (payload === null) return
+        const results = Array.isArray(payload.results) ? payload.results : []
+        const ok = results.filter((entry) => entry.ok === true).length
+        notify({ kind: 'ok', text: t('bulkDone', { ok: String(ok), failed: String(results.length - ok) }) })
+        setSelected([])
+        load()
+        loadTrash()
+      }, [catalog.rows, selectedSet, write, notify, load, loadTrash, t])
+
       const availableScopes = React.useMemo(() => {
         const present = new Set(catalog.rows.map((row) => row.scope))
         return SCOPES.filter((entry) => present.has(entry))
@@ -619,18 +747,21 @@ window.__ModuleLoader__.load({
         let enabled = 0
         let disabled = 0
         let hiddenCount = 0
+        let issueCount = 0
         for (const row of catalog.rows) {
           if (row.state === 'disabled') disabled += 1
           else enabled += 1
           if (hiddenSet.has(row.key)) hiddenCount += 1
+          if (row.issues.length > 0) issueCount += 1
         }
-        return { enabled, disabled, hidden: hiddenCount }
+        return { enabled, disabled, hidden: hiddenCount, issues: issueCount }
       }, [catalog.rows, hiddenSet])
 
       const visible = React.useMemo(() => {
         const needle = query.trim().toLowerCase()
         const filtered = catalog.rows.filter((row) => {
           if (!showHidden && hiddenSet.has(row.key)) return false
+          if (issueOnly && row.issues.length === 0) return false
           if (scope !== 'all' && row.scope !== scope) return false
           if (stateFilter !== 'all' && row.state !== stateFilter) return false
           const profileName = row.profile ?? 'shared'
@@ -645,7 +776,7 @@ window.__ModuleLoader__.load({
           return left.name.localeCompare(right.name)
         })
         return ordered
-      }, [catalog.rows, query, scope, stateFilter, profileFilter, sort, hiddenSet, showHidden])
+      }, [catalog.rows, query, scope, stateFilter, profileFilter, sort, hiddenSet, showHidden, issueOnly])
 
       const chip = (value, label, active, onClick) => h('button', {
         key: value,
@@ -656,36 +787,108 @@ window.__ModuleLoader__.load({
         onClick,
       }, label)
 
+      /** Localized label for one issue code. */
+      const issueLabel = (code) => {
+        if (code === 'no-frontmatter') return t('issueNoFrontmatter')
+        if (code === 'missing-name') return t('issueMissingName')
+        if (code === 'invalid-name') return t('issueInvalidName')
+        if (code === 'missing-description') return t('issueMissingDescription')
+        if (code === 'short-description') return t('issueShortDescription')
+        if (code === 'name-mismatch') return t('issueNameMismatch')
+        if (code === 'link') return t('issueLink')
+        return code
+      }
+
+      const toggleSelect = (key) => setSelected((previous) => (
+        previous.includes(key) ? previous.filter((entry) => entry !== key) : [...previous, key]
+      ))
+
+      const allSelected = visible.length > 0 && visible.every((row) => selectedSet.has(row.key))
+
       const rowActions = (row) => {
         const isBusy = busy === row.key
-        const buttons = [
-          h('button', { key: 'hide', type: 'button', className: 'saw-mini', onClick: (event) => {
+        const buttons = []
+        if (!compact) {
+          if (row.writable) {
+            buttons.push(h('button', {
+              key: 'toggle',
+              type: 'button',
+              className: 'saw-mini',
+              disabled: isBusy,
+              onClick: (event) => {
+                event.stopPropagation()
+                toggle(row)
+              },
+            }, row.state === 'disabled' ? t('enable') : t('disable')))
+          }
+          if (row.deletable) {
+            buttons.push(h('button', {
+              key: 'delete', type: 'button', className: 'saw-mini', disabled: isBusy,
+              onClick: (event) => {
+                event.stopPropagation()
+                setPending(row)
+              },
+            }, t('remove')))
+          }
+        }
+        buttons.push(h('button', {
+          key: 'more',
+          type: 'button',
+          className: 'saw-mini',
+          'aria-expanded': expandedKey === row.key,
+          'aria-label': t('menu'),
+          title: t('menu'),
+          disabled: isBusy,
+          onClick: (event) => {
             event.stopPropagation()
-            commitHidden(hiddenSet.has(row.key) ? hidden.filter((key) => key !== row.key) : [...hidden, row.key])
-          } }, hiddenSet.has(row.key) ? t('unhide') : t('hide')),
-        ]
-        if (row.writable) {
-          buttons.push(h('button', {
-            key: 'toggle',
-            type: 'button',
-            className: 'saw-mini',
-            disabled: isBusy,
-            onClick: (event) => {
-              event.stopPropagation()
-              toggle(row)
-            },
-          }, row.state === 'disabled' ? t('enable') : t('disable')))
-        }
-        if (row.deletable) {
-          buttons.push(h('button', {
-            key: 'delete', type: 'button', className: 'saw-mini', disabled: isBusy,
-            onClick: (event) => {
-              event.stopPropagation()
-              setPending(row)
-            },
-          }, t('remove')))
-        }
+            setExpandedKey((current) => (current === row.key ? null : row.key))
+          },
+        }, '…'))
         return h('div', { className: 'saw-rowActions' }, buttons)
+      }
+
+      /** The expanded action row shown under a selected row. */
+      const expandedActions = (row) => {
+        const path = row.path ?? row.entry ?? ''
+        const buttons = [
+          h('button', { key: 'view', type: 'button', className: 'saw-mini', onClick: (event) => {
+            event.stopPropagation()
+            openRow(row)
+          } }, t('viewAction')),
+        ]
+        if (row.editable) {
+          buttons.push(h('button', { key: 'edit', type: 'button', className: 'saw-mini', onClick: (event) => {
+            event.stopPropagation()
+            setExpandedKey(null)
+            openRow(row)
+          } }, t('editAction')))
+        }
+        if (compact && row.writable) {
+          buttons.push(h('button', { key: 'toggle', type: 'button', className: 'saw-mini', disabled: busy === row.key, onClick: (event) => {
+            event.stopPropagation()
+            toggle(row)
+          } }, row.state === 'disabled' ? t('enable') : t('disable')))
+        }
+        buttons.push(h('button', { key: 'copy', type: 'button', className: 'saw-mini', onClick: (event) => {
+          event.stopPropagation()
+          copyPath(path)
+        } }, t('copyPath')))
+        buttons.push(h('button', { key: 'reveal', type: 'button', className: 'saw-mini', disabled: path === '', onClick: (event) => {
+          event.stopPropagation()
+          reveal(path)
+        } }, t('reveal')))
+        buttons.push(h('button', { key: 'hide', type: 'button', className: 'saw-mini', onClick: (event) => {
+          event.stopPropagation()
+          commitHidden(hiddenSet.has(row.key) ? hidden.filter((key) => key !== row.key) : [...hidden, row.key])
+        } }, hiddenSet.has(row.key) ? t('unhide') : t('hide')))
+        if (compact && row.deletable) {
+          buttons.push(h('button', { key: 'delete', type: 'button', className: 'saw-mini', disabled: busy === row.key, onClick: (event) => {
+            event.stopPropagation()
+            setPending(row)
+          } }, t('remove')))
+        }
+        return h('tr', { key: `${row.key}:actions`, className: 'saw-expanded' },
+          h('td', { colSpan: 6 }, h('div', { className: 'saw-expandedRow' }, buttons)))
       }
 
       const renderList = () => {
@@ -700,6 +903,7 @@ window.__ModuleLoader__.load({
               : h('div', { className: 'saw-tableWrap' },
                 h('table', { className: 'saw-table' },
                   h('colgroup', null, [
+                    h('col', { key: 'select', className: 'saw-colSelect' }),
                     h('col', { key: 'name', className: 'saw-colName' }),
                     h('col', { key: 'desc', className: 'saw-colDesc' }),
                     h('col', { key: 'where', className: 'saw-colWhere' }),
@@ -707,37 +911,65 @@ window.__ModuleLoader__.load({
                     h('col', { key: 'actions', className: 'saw-colActions' }),
                   ]),
                   h('thead', null, h('tr', null, [
+                    h('th', { key: 'select', scope: 'col', className: 'saw-colSelect' },
+                      h('input', {
+                        type: 'checkbox',
+                        className: 'saw-selectBox',
+                        'aria-label': t('selectAll'),
+                        checked: allSelected,
+                        onChange: () => setSelected(allSelected ? [] : visible.map((row) => row.key)),
+                      })),
                     h('th', { key: 'name', scope: 'col' }, t('colName')),
                     h('th', { key: 'desc', scope: 'col' }, t('colDescription')),
                     h('th', { key: 'where', scope: 'col' }, t('colWhere')),
                     h('th', { key: 'state', scope: 'col' }, t('colState')),
                     h('th', { key: 'actions', scope: 'col' }, t('colActions')),
                   ])),
-                  h('tbody', null, visible.map((row) => h('tr', {
-                    key: row.key,
-                    className: 'saw-row',
-                    'data-disabled': row.state === 'disabled' ? 'true' : 'false',
-                    onClick: () => openRow(row),
-                  }, [
-                    h('td', { key: 'name', className: 'saw-colName' },
-                      h('button', {
-                        type: 'button', className: 'saw-name', title: row.name,
-                        onClick: (event) => {
-                          event.stopPropagation()
-                          openRow(row)
-                        },
-                      }, row.name)),
-                    h('td', { key: 'desc', className: 'saw-colDesc' },
-                      h('span', { className: 'saw-desc', title: row.description }, row.description)),
-                    h('td', { key: 'where', className: 'saw-colWhere' },
-                      h('div', { className: 'saw-where' },
-                        h('span', { className: 'saw-badge' }, scopeLabel(row.scope, t)),
-                        h('span', { className: 'saw-whereProfile', title: row.profile ?? t('shared') }, row.profile ?? t('shared')),
-                        row.link ? h('span', { className: 'saw-badge', title: t('sourceLink') }, t('linkBadge')) : null)),
-                    h('td', { key: 'state', className: 'saw-colState' },
-                      h('span', { className: 'saw-badge', 'data-state': row.state }, row.state === 'disabled' ? t('stateDisabled') : t('stateEnabled'))),
-                    h('td', { key: 'actions', className: 'saw-colActions' }, rowActions(row)),
-                  ])))))
+                  h('tbody', null, visible.flatMap((row) => {
+                    const main = h('tr', {
+                      key: row.key,
+                      className: 'saw-row',
+                      'data-disabled': row.state === 'disabled' ? 'true' : 'false',
+                      'data-selected': selectedSet.has(row.key) ? 'true' : 'false',
+                      onClick: () => openRow(row),
+                    }, [
+                      h('td', { key: 'select', className: 'saw-colSelect' },
+                        h('input', {
+                          type: 'checkbox',
+                          className: 'saw-selectBox',
+                          'aria-label': t('selectRow', { name: row.name }),
+                          checked: selectedSet.has(row.key),
+                          onClick: (event) => event.stopPropagation(),
+                          onChange: () => toggleSelect(row.key),
+                        })),
+                      h('td', { key: 'name', className: 'saw-colName' },
+                        h('div', { className: 'saw-nameCell' },
+                          h('button', {
+                            type: 'button', className: 'saw-name', title: row.name,
+                            onClick: (event) => {
+                              event.stopPropagation()
+                              openRow(row)
+                            },
+                          }, row.name),
+                          row.issues.length === 0
+                            ? null
+                            : h('span', {
+                              className: 'saw-issueBadge',
+                              title: row.issues.map((code) => issueLabel(code)).join(' · '),
+                            }, `⚠ ${row.issues.length}`))),
+                      h('td', { key: 'desc', className: 'saw-colDesc' },
+                        h('span', { className: 'saw-desc', title: row.description }, row.description)),
+                      h('td', { key: 'where', className: 'saw-colWhere' },
+                        h('div', { className: 'saw-where' },
+                          h('span', { className: 'saw-badge' }, scopeLabel(row.scope, t)),
+                          h('span', { className: 'saw-whereProfile', title: row.profile ?? t('shared') }, row.profile ?? t('shared')),
+                          row.link ? h('span', { className: 'saw-badge', title: t('sourceLink') }, t('linkBadge')) : null)),
+                      h('td', { key: 'state', className: 'saw-colState' },
+                        h('span', { className: 'saw-badge', 'data-state': row.state }, row.state === 'disabled' ? t('stateDisabled') : t('stateEnabled'))),
+                      h('td', { key: 'actions', className: 'saw-colActions' }, rowActions(row)),
+                    ])
+                    return expandedKey === row.key ? [main, expandedActions(row)] : [main]
+                  }))))
         return h(React.Fragment, null,
           h('div', { className: 'saw-toolbar' },
             h('input', {
@@ -754,6 +986,10 @@ window.__ModuleLoader__.load({
                 chip('enabled', t('stateEnabled'), stateFilter === 'enabled', () => setStateFilter('enabled')),
                 chip('disabled', t('stateDisabled'), stateFilter === 'disabled', () => setStateFilter('disabled')),
               ])),
+            counts.issues === 0
+              ? null
+              : h('div', { className: 'saw-chips' },
+                chip('issues', t('issueFilterOnly', { count: String(counts.issues) }), issueOnly, () => setIssueOnly((value) => !value))),
             profiles.length > 1
               ? h('select', {
                 className: 'saw-select', 'aria-label': t('profileLabel'), value: profileFilter,
@@ -774,6 +1010,14 @@ window.__ModuleLoader__.load({
               showHidden ? t('hideHidden') : t('showHidden', { count: String(counts.hidden) })),
             h('button', { type: 'button', className: 'saw-btn', onClick: () => { loadTrash(); setView({ mode: 'trash' }) } },
               trash.rows.length === 0 ? t('trash') : `${t('trash')} (${trash.rows.length})`)),
+          selected.length === 0
+            ? null
+            : h('div', { className: 'saw-bulk' },
+              h('span', null, t('selected', { count: String(selected.length) })),
+              h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy, onClick: () => runBulk('disable') }, t('bulkDisable')),
+              h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy, onClick: () => runBulk('enable') }, t('bulkEnable')),
+              h('button', { type: 'button', className: 'saw-btn saw-btnDanger', disabled: bulkBusy, onClick: () => runBulk('delete') }, t('bulkDelete')),
+              h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy, onClick: () => setSelected([]) }, t('clearSelection'))),
           catalog.complete === false ? h('p', { className: 'saw-note' }, t('incomplete')) : null,
           catalog.rows.length > 0 && !catalog.rows.some((row) => row.deletable)
             ? h('p', { className: 'saw-note' }, t('noDeletable'))
@@ -804,7 +1048,9 @@ window.__ModuleLoader__.load({
               disabled: view.status !== 'ready' || typeof view.content !== 'string',
               onClick: () => startEdit(row, view.content),
             }, t('edit'))
-            : null)
+            : null,
+          h('button', { type: 'button', className: 'saw-btn', onClick: () => copyPath(path) }, t('copyPath')),
+          h('button', { type: 'button', className: 'saw-btn', onClick: () => reveal(path) }, t('reveal')))
         const meta = h('div', { className: 'saw-note' },
           h('code', { className: 'saw-path' }, path ?? row.entry ?? ''),
           row.workspace === null ? null : h('p', { className: 'saw-note' }, t('workspace', { path: row.workspace })),
@@ -870,7 +1116,7 @@ window.__ModuleLoader__.load({
             ? renderTrash()
             : renderList()
 
-      return h('div', { className: 'saw-root' },
+      return h('div', { className: 'saw-root', ref: rootRef },
         h('style', null, CSS),
         h('div', { className: 'saw-inner' },
           h('div', { className: 'saw-head' },

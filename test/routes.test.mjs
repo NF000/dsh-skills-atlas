@@ -167,6 +167,31 @@ test('toggle, read, edit, delete and restore work end to end', async () => {
   assert.match(await readFile(file, 'utf8'), /edited while disabled/)
 })
 
+test('batch applies the action and reports per-path failures', async () => {
+  const routes = mountPlugin()
+  const dir = join(DSH, 'skills', 'demo-skill')
+  const missing = join(DSH, 'skills', 'ghost')
+  const response = await call(routes, '/skills-atlas/batch', writeInit({
+    action: 'disable',
+    paths: [join(dir, 'SKILL.md'), missing],
+  }))
+  assert.equal(response.status, 200)
+  assert.equal(response.body.results.filter((entry) => entry.ok).length, 1)
+  assert.equal(response.body.results.find((entry) => entry.path === missing).ok, false)
+
+  const invalid = await call(routes, '/skills-atlas/batch', writeInit({ action: 'explode', paths: [dir] }))
+  assert.equal(invalid.status, 400)
+})
+
+test('reveal refuses paths outside the skill roots', async () => {
+  const routes = mountPlugin()
+  const outside = join(TMP, 'outside.txt')
+  await writeFile(outside, 'secret', 'utf8')
+  const response = await call(routes, '/skills-atlas/reveal', writeInit({ path: outside }))
+  assert.equal(response.status, 400)
+  assert.match(response.body.message, /outside/)
+})
+
 test('reads outside the roots are refused', async () => {
   const routes = mountPlugin()
   const outside = join(TMP, 'outside.txt')

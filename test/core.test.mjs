@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
+  batchSkills,
   frontmatterOf,
   inventory,
   listTrash,
@@ -174,6 +175,43 @@ test('package files other than SKILL.md cannot be edited or toggled', async () =
     /only SKILL\.md/,
   )
   await assert.rejects(() => toggleSkill(join(pkg, 'README.md'), true, roots(), packageRoots), /only SKILL\.md/)
+})
+
+test('inventory reports spec problems per entry', async () => {
+  const root = join(DSH, 'skills')
+  const odd = join(root, 'odd-skill')
+  await mkdir(odd, { recursive: true })
+  await writeFile(join(odd, 'SKILL.md'), '---\nname: Odd Skill\ndescription: short\n---\n', 'utf8')
+  const broken = join(root, 'no-frontmatter')
+  await mkdir(broken, { recursive: true })
+  await writeFile(join(broken, 'SKILL.md'), 'plain text, no frontmatter\n', 'utf8')
+
+  const rows = await inventory({ registryRows: [], roots: roots(), profiles: [] })
+  const oddRow = rows.find((row) => row.entry === odd)
+  assert.ok(oddRow.issues.includes('invalid-name'))
+  assert.ok(oddRow.issues.includes('name-mismatch'))
+  assert.ok(oddRow.issues.includes('short-description'))
+  const brokenRow = rows.find((row) => row.entry === broken)
+  assert.ok(brokenRow.issues.includes('no-frontmatter'))
+  assert.ok(brokenRow.issues.includes('missing-description'))
+})
+
+test('batchSkills reports each outcome and skips ineligible entries', async () => {
+  const first = await makeDirSkill(join(DSH, 'skills'), 'batch-one')
+  const second = await makeDirSkill(join(DSH, 'skills'), 'batch-two')
+  const missing = join(DSH, 'skills', 'ghost')
+
+  const results = await batchSkills([first, second, missing], 'disable', { roots: roots(), packageRoots: [], dshHome: DSH })
+  assert.equal(results.filter((result) => result.ok).length, 2)
+  assert.equal(results.find((result) => result.path === missing).ok, false)
+  assert.ok(await readFile(join(first, 'SKILL.md.disabled'), 'utf8'))
+
+  const enabled = await batchSkills([first, second], 'enable', { roots: roots(), packageRoots: [], dshHome: DSH })
+  assert.equal(enabled.every((result) => result.ok && result.state === 'enabled'), true)
+
+  const removed = await batchSkills([first, second], 'delete', { roots: roots(), packageRoots: [], dshHome: DSH })
+  assert.equal(removed.every((result) => result.ok && result.id !== undefined), true)
+  assert.deepEqual((await listTrash(DSH)).map((entry) => entry.name).sort(), ['batch-one', 'batch-two'])
 })
 
 test('reads are confined to the known roots', async () => {

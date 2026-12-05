@@ -33,10 +33,12 @@ dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
 
 | 列 | 含义 |
 | --- | --- |
-| 名称 / 描述 | 取 frontmatter |
+| 名称 / 描述 | 取 frontmatter；⚠ 徽章显示规格问题数量 |
 | 档案 / 作用域 | `用户级`、`工作区级`、`插件包内置`、`外部库`（档案 npm 包内），并显示所属档案（desktop / web / headless / 共享） |
 | 状态 | `启用`，或只剩 `SKILL.md.disabled` 时的 `已停用` |
-| 操作 | 查看、编辑、停用/启用、删除、列表隐藏 |
+| 操作 | 行内直接「停用/启用」与「删除」，其余收在 `…` 菜单 |
+
+勾选复选框可以一次停用、启用或删除多条，批量条只发一次请求并报告成功/失败数量。⚠ 徽章悬停可看具体问题（缺 frontmatter、name 非 kebab、name 与目录名不一致、缺描述或描述过短、符号链接），还有一个「只看有问题的」筛选。窗口较窄时行内操作自动收进 `…` 菜单；`…` 里还提供复制路径与在文件夹中显示。
 
 筛选：全文搜索、作用域 chip、状态 chip、档案下拉、排序；表格行做了 `content-visibility`，几百行也能流畅滚动。
 
@@ -46,6 +48,7 @@ dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
 - **只走回环**：写路由拒绝非回环 Host、非 POST、跨站 `Origin`、非 JSON 请求体，以及缺少 `x-dsh-skills-atlas: 1` 头的请求。
 - **删除只限用户级**：工作区技能属于仓库，内置技能在安装包里，都保持只读。
 - **不联网、不采集**：没有遥测、没有后台任务。外部库的停用会改名 `node_modules` 里的文件，重装/升级该包可能被还原，页面已标注。
+- **「在文件夹中显示」只启动系统文件管理器**（`explorer /select`、`open -R`、`xdg-open`），且路径必须已属于已知技能根，不执行任何其他命令。
 
 ## 路由
 
@@ -58,6 +61,8 @@ dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
 | `POST /skills-atlas/delete` | `{ path }` 仅用户级 |
 | `POST /skills-atlas/restore` | `{ id }` 从回收站恢复 |
 | `POST /skills-atlas/content` | `{ path, content }` 校验后原子写 |
+| `POST /skills-atlas/batch` | `{ action, paths }` 最多 200 条，返回逐条结果 |
+| `POST /skills-atlas/reveal` | `{ path }` 让系统文件管理器定位该条目 |
 
 ## 开发
 

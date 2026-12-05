@@ -51,10 +51,18 @@ Restart the app once, then open **Skills** in the left sidebar. Requires DSH
 
 | Column | Meaning |
 | --- | --- |
-| Name / description | From the skill's frontmatter |
+| Name / description | From the skill's frontmatter; a ⚠ badge counts spec problems |
 | Profile / scope | `User`, `Workspace`, `Plugin` (bundled), `External` (inside a profile's npm package), and the owning profile (`desktop`, `web`, `headless`, or `Shared`) |
 | State | `Enabled`, or `Disabled` when only `SKILL.md.disabled` exists |
-| Actions | View, edit, disable/enable, delete, hide-in-list |
+| Actions | Disable/enable and delete inline, everything else behind `…` |
+
+Select rows with the checkbox column to disable, enable or delete several at
+once; the bulk bar runs one request and reports how many succeeded. The ⚠ badge
+opens a tooltip with the problems found (missing frontmatter, non-kebab name,
+name/folder mismatch, missing or very short description, symbolic link), and a
+chip filters to only the entries with problems. In a narrow window the inline
+actions collapse into the `…` row menu. `…` also offers copy path and show in
+folder.
 
 Filters: full-text search, scope chips, state chips, a profile picker and a sort
 order. Rows survive in a virtualised table, so a few hundred entries still
@@ -76,6 +84,9 @@ scroll smoothly.
   Disabling an external package skill renames a file inside `node_modules`; a
   reinstall or upgrade of that package may undo it, which is why the page says
   so.
+- **Reveal only starts the platform file manager** (`explorer /select`, `open -R`,
+  `xdg-open`) for a path that already belongs to a known root; nothing else is
+  executed.
 
 ## Routes
 
@@ -88,6 +99,8 @@ scroll smoothly.
 | `POST /skills-atlas/delete` | `{ path }` — user-installed entries only |
 | `POST /skills-atlas/restore` | `{ id }` — move a trash entry back |
 | `POST /skills-atlas/content` | `{ path, content }` — validated atomic write |
+| `POST /skills-atlas/batch` | `{ action, paths }` — up to 200 entries, per-path results |
+| `POST /skills-atlas/reveal` | `{ path }` — ask the OS file manager to show the entry |
 
 ## Development
 

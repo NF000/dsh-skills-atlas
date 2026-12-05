@@ -175,6 +175,31 @@ export function mutationRoots(options) {
 }
 
 /**
+ * Collect the spec problems one entry has, from the page's point of view.
+ * @param {any} options - parsed frontmatter, entry kind, directory name and link state.
+ * @returns {string[]} machine codes the page localizes.
+ */
+function issuesOf(options) {
+  const issues = []
+  const data = options.data ?? {}
+  if (options.parsed === false) issues.push('no-frontmatter')
+  const name = typeof data.name === 'string' ? data.name : ''
+  if (name === '') issues.push('missing-name')
+  else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) issues.push('invalid-name')
+  const description = typeof data.description === 'string' ? data.description.trim() : ''
+  if (description === '') issues.push('missing-description')
+  else if (description.length < 20) issues.push('short-description')
+  if (name !== '') {
+    const folder = options.kind === 'dir'
+      ? basename(options.entry)
+      : basename(options.entry).replace(/\.md(\.disabled)?$/, '')
+    if (name !== folder) issues.push('name-mismatch')
+  }
+  if (options.link === true) issues.push('link')
+  return issues
+}
+
+/**
  * Describe one directory or flat-file skill entry.
  * @param {any} options - entry facts.
  * @returns {any} the row.
@@ -186,6 +211,13 @@ function rowFor(options) {
     ? basename(options.entry)
     : basename(options.entry).replace(/\.md$/, '')
   const name = typeof data.name === 'string' && data.name !== '' ? data.name : fallback
+  const issues = issuesOf({
+    parsed: parsed !== null,
+    data,
+    kind: options.kind,
+    entry: options.entry,
+    link: options.link === true,
+  })
   return {
     name,
     description: typeof data.description === 'string' ? data.description : '',
@@ -203,6 +235,7 @@ function rowFor(options) {
     editable: options.writable === true,
     link: options.link === true,
     origin: options.origin ?? 'disk',
+    issues,
   }
 }
 
@@ -646,6 +679,60 @@ export async function readSkillAt(file, allowedRoots) {
 }
 
 /**
+ * Apply one action to several entries, reporting each outcome.
+ * @param {string[]} paths - requested entries.
+ * @param {'disable' | 'enable' | 'delete'} action - the action.
+ * @param {{ roots: any[], packageRoots?: string[], dshHome: string }} options - ownership facts.
+ * @returns {Promise<Array<{ path: string, ok: boolean, state?: string, id?: string, message?: string }>>} outcomes.
+ */
+export async function batchSkills(paths, action, options) {
+  const results = []
+  for (const path of paths.slice(0, 200)) {
+    if (typeof path !== 'string' || path === '') {
+      results.push({ path: String(path), ok: false, message: 'invalid path' })
+      continue
+    }
+    try {
+      if (action === 'delete') {
+        const trashed = await trashSkill(path, options.roots, options.dshHome)
+        results.push({ path, ok: true, id: trashed.id })
+      } else {
+        const outcome = await toggleSkill(path, action === 'disable', options.roots, options.packageRoots ?? [])
+        results.push({ path, ok: true, state: outcome.state })
+      }
+    } catch (error) {
+      results.push({ path, ok: false, message: messageOf(error) })
+    }
+  }
+  return results
+}
+
+/**
+ * Ask the platform file manager to reveal one entry.
+ * @param {string} file - the entry or instruction file.
+ * @param {string[]} allowedRoots - roots the entry must belong to.
+ * @returns {Promise<{ path: string }>} the revealed path.
+ */
+export async function revealPath(file, allowedRoots) {
+  const target = resolve(file)
+  const info = await stat(target).catch(() => null)
+  if (info === null) throw new Error('path does not exist')
+  if (!allowedRoots.some((root) => isInside(root, target))) {
+    throw new Error('path is outside the skill roots')
+  }
+  const { spawn } = await import('node:child_process')
+  const [command, args] = process.platform === 'win32'
+    ? ['explorer', [`/select,${target}`]]
+    : process.platform === 'darwin'
+      ? ['open', ['-R', target]]
+      : ['xdg-open', [info.isDirectory() ? target : dirname(target)]]
+  const child = spawn(command, args, { detached: true, stdio: 'ignore' })
+  child.on('error', () => {})
+  child.unref()
+  return { path: target }
+}
+
+/**
  * Reject a mutation request that did not come from this loopback page.
  * @param {Request} request - the request.
  * @returns {string | null} a refusal reason, or null when admitted.
@@ -705,6 +792,7 @@ function registryRow(summary, workspace, profile) {
     editable: false,
     link: false,
     origin: 'registry',
+    issues: [],
   }
 }
 
@@ -937,6 +1025,37 @@ export function apply(ctx) {
       }
     }
 
+    const batchHandler = async (request) => {
+      const refusal = guard(request)
+      if (refusal !== null) return json(refusal === 'method-not-allowed' ? 405 : 403, { error: refusal })
+      const body = await bodyOf(request)
+      const action = body !== null && typeof body === 'object' ? body.action : undefined
+      if (action !== 'disable' && action !== 'enable' && action !== 'delete') return json(400, { error: 'invalid-action' })
+      const paths = body !== null && typeof body === 'object' && Array.isArray(body.paths)
+        ? body.paths.filter((path) => typeof path === 'string' && path !== '')
+        : []
+      if (paths.length === 0) return json(400, { error: 'missing-paths' })
+      const results = await batchSkills(paths, action, {
+        roots: rootsNow(),
+        packageRoots: await packageRootsNow(),
+        dshHome: homes().dshHome,
+      })
+      return json(200, { results })
+    }
+
+    const revealHandler = async (request) => {
+      const refusal = guard(request)
+      if (refusal !== null) return json(refusal === 'method-not-allowed' ? 405 : 403, { error: refusal })
+      const body = await bodyOf(request)
+      if (body === null || typeof body.path !== 'string' || body.path === '') return json(400, { error: 'missing-path' })
+      const allowed = [...rootsNow().map((root) => root.root), ...(await packageRootsNow())]
+      try {
+        return json(200, await revealPath(body.path, allowed))
+      } catch (error) {
+        return json(400, { error: 'reveal-failed', message: messageOf(error) })
+      }
+    }
+
     const mount = (path, resource) => {
       scoped.effect(() => {
         try {
@@ -1024,6 +1143,8 @@ export function apply(ctx) {
     mountWrite(`${ROUTE_ROOT}/delete`, deleteHandler)
     mountWrite(`${ROUTE_ROOT}/restore`, restoreHandler)
     mountWrite(`${ROUTE_ROOT}/content`, writeHandler)
+    mountWrite(`${ROUTE_ROOT}/batch`, batchHandler)
+    mountWrite(`${ROUTE_ROOT}/reveal`, revealHandler)
   })
 }
 

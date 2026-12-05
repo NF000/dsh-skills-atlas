@@ -28,7 +28,18 @@ name, state or profile.
 | Enable | The inverse rename |
 | Delete | Moves a user-installed entry into `$DSH_HOME/.skills-atlas/trash/<id>/` |
 | Restore | Moves a trash entry back to the path recorded in its `meta.json` |
+| Batch | The same disable/enable/delete over selected rows, at most 200 paths per request |
+| Copy path | Copies the entry path to the clipboard; no disk change |
+| Show in folder | Opens the platform file manager at the entry; no disk change |
 | Hide in list | Nothing: a browser-local filter for this page |
+
+## Problems it reports
+
+Rows carry a warning badge when the entry would be ignored or mis-described by
+the registry: missing or unparsable frontmatter, a name that is not kebab-case,
+a name that differs from the folder, a missing or very short description, and
+symbolic links. The badge tooltip lists them and a chip filters the table down
+to those rows.
 
 ## Limits worth knowing
 
