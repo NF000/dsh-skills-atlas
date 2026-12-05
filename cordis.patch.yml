@@ -1,0 +1,4 @@
+# The bundle patch for this package: one Host row, which also loads its Client half.
+- insert:
+    - id: dsh-skills-atlas
+      name: dsh-skills-atlas

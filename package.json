@@ -1,0 +1,67 @@
+{
+  "name": "dsh-skills-atlas",
+  "version": "0.1.0",
+  "description": "Inventory every skill a DSH installation can reach — user, workspace, plugin-bundled, external package and every profile — then disable, edit, delete or restore the ones you own.",
+  "license": "MIT",
+  "author": "dsh-skills-atlas contributors",
+  "type": "module",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "skills",
+    "skill-manager",
+    "agent-skills"
+  ],
+  "engines": {
+    "dsh": "^0.2.3-alpha.2",
+    "node": ">=20"
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check client.js",
+    "test": "node --test",
+    "verify": "npm run check && npm test && npm pack --dry-run"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-name/dsh-skills-atlas.git"
+  },
+  "homepage": "https://github.com/your-name/dsh-skills-atlas#readme",
+  "bugs": {
+    "url": "https://github.com/your-name/dsh-skills-atlas/issues"
+  }
+}

@@ -1,0 +1,115 @@
+# dsh-skills-atlas
+
+Every skill a DeepSeek Harness installation can reach, in one page — plus the two
+operations the built-in registry deliberately does not offer: **turn one off**
+and **delete one you installed**.
+
+![Skills atlas icon](icon.svg)
+
+## Why another skills panel
+
+DSH keeps a read-only skill registry: providers list and load skills, nothing
+writes. That is the right default for the registry, but the day-to-day needs —
+"turn this one off for a while", "I don't use this anymore", "which skills is my
+*web* profile actually carrying?" — end up as manual file operations or as
+guesses.
+
+This plugin closes that gap with the official seams only (`ctx.skills`,
+`ctx.webServer`), no patched DSH and no shadow state:
+
+- **One inventory across profiles.** The page merges the registry with a direct
+  sweep of the four skill roots and of every profile's npm packages, so bundled,
+  user, workspace and external skills appear side by side with their owning
+  profile.
+- **Disable in place.** Turning a skill off renames `SKILL.md` to
+  `SKILL.md.disabled`. Nothing moves, no sidecar file records intent, and
+  re-enabling is the inverse rename. The filesystem provider notices the change
+  and re-discovers the catalog on its own.
+- **Delete into a restorable trash.** Deleting a skill you installed moves the
+  entry into `$DSH_HOME/.skills-atlas/trash/<id>/`, with its original path in
+  `meta.json`. Restore moves it back and refuses to overwrite.
+- **Edit with validation.** The detail view edits the instruction file and
+  validates the frontmatter (`name` kebab-case, non-empty `description`) before
+  an atomic write.
+
+## Install
+
+```sh
+dsh plugin --profile desktop add dsh-skills-atlas
+```
+
+Or install a local checkout through the same command:
+
+```sh
+dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
+```
+
+Restart the app once, then open **Skills** in the left sidebar. Requires DSH
+`^0.2.3-alpha.2` (declared in `engines.dsh`).
+
+## What the page shows
+
+| Column | Meaning |
+| --- | --- |
+| Name / description | From the skill's frontmatter |
+| Profile / scope | `User`, `Workspace`, `Plugin` (bundled), `External` (inside a profile's npm package), and the owning profile (`desktop`, `web`, `headless`, or `Shared`) |
+| State | `Enabled`, or `Disabled` when only `SKILL.md.disabled` exists |
+| Actions | View, edit, disable/enable, delete, hide-in-list |
+
+Filters: full-text search, scope chips, state chips, a profile picker and a sort
+order. Rows survive in a virtualised table, so a few hundred entries still
+scroll smoothly.
+
+## Safety model
+
+- **Writes are confined.** Every mutation resolves to an entry that is a direct
+  child of one of the four skill roots (`$DSH_HOME/skills`, `~/.agents/skills`,
+  `<workspace>/.dsh/skills`, `<workspace>/.agents/skills`) or to a skill file
+  inside a profile package. Symbolic links and junctions are listed but
+  read-only.
+- **Requests are loopback-only.** Mutation routes reject non-loopback hosts,
+  non-POST methods, foreign `Origin` headers, non-JSON bodies and requests that
+  lack the `x-dsh-skills-atlas: 1` header. The page is the only client.
+- **Deletion is user-scoped.** Workspace skills belong to their repository and
+  bundled skills live in the app archive; both stay read-only here.
+- **Nothing is collected.** No network calls, no telemetry, no background work.
+  Disabling an external package skill renames a file inside `node_modules`; a
+  reinstall or upgrade of that package may undo it, which is why the page says
+  so.
+
+## Routes
+
+| Route | Purpose |
+| --- | --- |
+| `GET /skills-atlas/skills` | Merged inventory plus per-profile counts |
+| `GET /skills-atlas/skill?path=&name=&cwd=` | One instruction file, or one registry skill |
+| `GET /skills-atlas/trash` | Trash entries, newest first |
+| `POST /skills-atlas/toggle` | `{ path, disable }` — rename the instruction file |
+| `POST /skills-atlas/delete` | `{ path }` — user-installed entries only |
+| `POST /skills-atlas/restore` | `{ id }` — move a trash entry back |
+| `POST /skills-atlas/content` | `{ path, content }` — validated atomic write |
+
+## Development
+
+```sh
+node --check index.js && node --check client.js
+node --test
+npm pack --dry-run
+```
+
+The test suite covers frontmatter parsing and validation, the inventory sweep,
+disable/enable round-trips (directory and flat-file skills), symlink refusal,
+trash and restore, edit validation, and every route including its request
+guards. It runs without DSH: the route tests apply the plugin to a fake context.
+
+## Compatibility
+
+- DSH `^0.2.3-alpha.2`; Node `>= 20`.
+- Tested on Windows. The host half uses `node:` builtins and path helpers, so it
+  should behave on macOS and Linux; the trash and rename paths are
+  platform-neutral.
+- Runtime dependencies: none.
+
+## License
+
+MIT. Not affiliated with DeepSeek; "DeepSeek" and its marks belong to their owner.
