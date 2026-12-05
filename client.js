@@ -246,10 +246,6 @@ window.__ModuleLoader__.load({
       'white-space:nowrap;flex:0 0 auto;color:var(--dsw-alias-label-primary,#1f2328);background:var(--dsw-alias-bg-layer-1,#fff);',
       'border:1px solid var(--dsw-alias-border-l2,#d9dde3)}',
       '.saw-mini:hover{background:var(--dsw-alias-bg-layer-2,#f3f4f6)}',
-      '.saw-miniPrimary{color:var(--dsw-alias-brand-primary,#4f6ef7);',
-      'border-color:color-mix(in srgb,var(--dsw-alias-brand-primary,#4f6ef7) 55%,transparent);',
-      'background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4f6ef7) 8%,transparent)}',
-      '.saw-miniPrimary:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4f6ef7) 16%,transparent)}',
       '.saw-mini:disabled{opacity:.5;cursor:default}',
       '.saw-mini:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4f6ef7);outline-offset:1px}',
       '.saw-help{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#5c6570)}',
@@ -663,7 +659,7 @@ window.__ModuleLoader__.load({
           buttons.push(h('button', {
             key: 'toggle',
             type: 'button',
-            className: row.state === 'disabled' ? 'saw-mini saw-miniPrimary' : 'saw-mini',
+            className: 'saw-mini',
             disabled: isBusy,
             onClick: (event) => {
               event.stopPropagation()
