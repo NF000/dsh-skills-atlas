@@ -20,6 +20,12 @@
   badge counts them and a chip filters to only the affected rows.
 - `…` row menu with view, edit, copy path, show in folder and hide; the inline
   actions collapse into that menu below 1080 px.
+- Trash view shows when each entry was deleted, restores all entries whose
+  origin is still free, and can be emptied after confirmation.
+- The hidden set is listed in the page with a one-click clear, and table rows
+  are keyboard focusable (Enter/Space opens the detail view).
+- The spec check no longer reports a folder-name mismatch for package skills:
+  only user and workspace roots are held to that rule.
 - Write routes are registered as full HTTP handlers: the carrier answers
   `GET`/`HEAD` for resource routes and refuses other methods with 405 before a
   resource runs, so a resource-mounted POST could never reach its handler.

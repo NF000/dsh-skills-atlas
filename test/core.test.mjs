@@ -4,12 +4,14 @@ import { join } from 'node:path'
 import test from 'node:test'
 import {
   batchSkills,
+  emptyTrash,
   frontmatterOf,
   inventory,
   listTrash,
   mutationRoots,
   ownerOf,
   readSkillAt,
+  restoreAllTrash,
   restoreTrash,
   toggleSkill,
   trashSkill,
@@ -212,6 +214,35 @@ test('batchSkills reports each outcome and skips ineligible entries', async () =
   const removed = await batchSkills([first, second], 'delete', { roots: roots(), packageRoots: [], dshHome: DSH })
   assert.equal(removed.every((result) => result.ok && result.id !== undefined), true)
   assert.deepEqual((await listTrash(DSH)).map((entry) => entry.name).sort(), ['batch-one', 'batch-two'])
+})
+
+test('trash can be emptied and restored in bulk', async () => {
+  const first = await makeDirSkill(join(DSH, 'skills'), 'bulk-a')
+  const second = await makeDirSkill(join(DSH, 'skills'), 'bulk-b')
+  await trashSkill(first, roots(), DSH)
+  await trashSkill(second, roots(), DSH)
+  const restored = await restoreAllTrash(DSH, roots())
+  assert.equal(restored.length, 2)
+  assert.equal(restored.every((entry) => entry.ok), true)
+  assert.ok(await readFile(join(first, 'SKILL.md'), 'utf8'))
+
+  await trashSkill(first, roots(), DSH)
+  await trashSkill(second, roots(), DSH)
+  const emptied = await emptyTrash(DSH)
+  assert.equal(emptied.removed, 2)
+  assert.deepEqual(await listTrash(DSH), [])
+})
+
+test('package folder naming is not held to the user-root rule', async () => {
+  const profile = join(TMP, 'profile-naming')
+  const pkg = join(profile, 'node_modules', 'named-pkg')
+  const folder = join(pkg, 'examples', 'folder-name')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'SKILL.md'), '---\nname: different-name\ndescription: a long enough description here\n---\n', 'utf8')
+  const rows = await inventory({ registryRows: [], roots: [], profiles: [{ name: 'web', dir: profile }] })
+  const row = rows.find((entry) => entry.name === 'different-name')
+  assert.ok(row !== undefined)
+  assert.equal(row.issues.includes('name-mismatch'), false)
 })
 
 test('reads are confined to the known roots', async () => {

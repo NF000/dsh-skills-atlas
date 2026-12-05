@@ -29,6 +29,8 @@ name, state or profile.
 | Delete | Moves a user-installed entry into `$DSH_HOME/.skills-atlas/trash/<id>/` |
 | Restore | Moves a trash entry back to the path recorded in its `meta.json` |
 | Batch | The same disable/enable/delete over selected rows, at most 200 paths per request |
+| Restore all | Restores every trash entry whose original path is still free |
+| Empty trash | Deletes every trash entry for good, after confirmation |
 | Copy path | Copies the entry path to the clipboard; no disk change |
 | Show in folder | Opens the platform file manager at the entry; no disk change |
 | Hide in list | Nothing: a browser-local filter for this page |

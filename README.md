@@ -26,8 +26,10 @@ This plugin closes that gap with the official seams only (`ctx.skills`,
   re-enabling is the inverse rename. The filesystem provider notices the change
   and re-discovers the catalog on its own.
 - **Delete into a restorable trash.** Deleting a skill you installed moves the
-  entry into `$DSH_HOME/.skills-atlas/trash/<id>/`, with its original path in
-  `meta.json`. Restore moves it back and refuses to overwrite.
+  entry into `$DSH_HOME/.skills-atlas/trash/<id>/`, with its original path and
+  deletion time in `meta.json`. The trash view restores one entry or all of
+  them, refuses to overwrite an occupied original path, and can be emptied for
+  good; the newest 50 entries are kept.
 - **Edit with validation.** The detail view edits the instruction file and
   validates the frontmatter (`name` kebab-case, non-empty `description`) before
   an atomic write.
@@ -101,6 +103,7 @@ scroll smoothly.
 | `POST /skills-atlas/content` | `{ path, content }` — validated atomic write |
 | `POST /skills-atlas/batch` | `{ action, paths }` — up to 200 entries, per-path results |
 | `POST /skills-atlas/reveal` | `{ path }` — ask the OS file manager to show the entry |
+| `POST /skills-atlas/trash-empty` | Drop every trash entry for good |
 
 ## Development
 
@@ -122,6 +125,16 @@ guards. It runs without DSH: the route tests apply the plugin to a fake context.
   should behave on macOS and Linux; the trash and rename paths are
   platform-neutral.
 - Runtime dependencies: none.
+
+### Version matrix
+
+| DSH | Plugin | Notes |
+| --- | --- | --- |
+| `0.2.3-alpha.2` | `0.1.x` | Verified on the packaged Desktop app and the Web client. |
+| older `0.2.x` | — | `engines.dsh` refuses them: the Client slot ids this page uses may differ. |
+
+`engines.dsh` alone decides compatibility; the plugin declares no DSH peer
+dependencies.
 
 ## License
 

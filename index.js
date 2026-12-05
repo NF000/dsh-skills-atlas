@@ -39,6 +39,9 @@ const MAX_ROWS = 5000
 /** Trash entries retained before the oldest are pruned. */
 const TRASH_KEEP = 50
 
+/** Shortest description the spec check accepts without a warning. */
+const MIN_DESCRIPTION_LENGTH = 20
+
 /** A skill entry is written back as this exact request header. */
 export const WRITE_HEADER = 'x-dsh-skills-atlas'
 
@@ -188,8 +191,11 @@ function issuesOf(options) {
   else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) issues.push('invalid-name')
   const description = typeof data.description === 'string' ? data.description.trim() : ''
   if (description === '') issues.push('missing-description')
-  else if (description.length < 20) issues.push('short-description')
-  if (name !== '') {
+  else if (description.length < MIN_DESCRIPTION_LENGTH) issues.push('short-description')
+  // A package names its own folders; only the roots this page owns are held to
+  // the folder-name rule.
+  const owned = options.category === 'user' || options.category === 'workspace'
+  if (owned && name !== '') {
     const folder = options.kind === 'dir'
       ? basename(options.entry)
       : basename(options.entry).replace(/\.md(\.disabled)?$/, '')
@@ -217,6 +223,7 @@ function rowFor(options) {
     kind: options.kind,
     entry: options.entry,
     link: options.link === true,
+    category: categoryOf(options.source),
   })
   return {
     name,
@@ -638,6 +645,43 @@ function assertPackageInstruction(owner, file) {
 }
 
 /**
+ * Restore every trash entry that can go back to its origin.
+ * @param {string} dshHome - DSH home.
+ * @param {any[]} [roots] - mutation roots the origins must belong to.
+ * @returns {Promise<Array<{ id: string, name: string, ok: boolean, path?: string, message?: string }>>} outcomes.
+ */
+export async function restoreAllTrash(dshHome, roots = []) {
+  const entries = await listTrash(dshHome)
+  const results = []
+  for (const entry of entries) {
+    try {
+      const restored = await restoreTrash(String(entry.id), dshHome, roots)
+      results.push({ id: String(entry.id), name: String(entry.name), ok: true, path: restored.path })
+    } catch (error) {
+      results.push({ id: String(entry.id), name: String(entry.name), ok: false, message: messageOf(error) })
+    }
+  }
+  return results
+}
+
+/**
+ * Delete every trash entry for good.
+ * @param {string} dshHome - DSH home.
+ * @returns {Promise<{ removed: number }>} how many entries were dropped.
+ */
+export async function emptyTrash(dshHome) {
+  const root = trashRoot(dshHome)
+  const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
+  let removed = 0
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    await rm(join(root, entry.name), { recursive: true, force: true }).catch(() => {})
+    removed += 1
+  }
+  return { removed }
+}
+
+/**
  * Write one instruction file after validating it.
  * @param {string} file - instruction file path.
  * @param {string} content - proposed content.
@@ -679,6 +723,23 @@ export async function readSkillAt(file, allowedRoots) {
 }
 
 /**
+ * Apply one action to one entry; the single-item routes and the batch route
+ * share this so their rules cannot drift.
+ * @param {'disable' | 'enable' | 'delete'} action - the action.
+ * @param {string} path - the requested entry.
+ * @param {{ roots: any[], packageRoots?: string[], dshHome: string }} options - ownership facts.
+ * @returns {Promise<{ ok: true, state?: string, id?: string }>} the outcome.
+ */
+export async function applyAction(action, path, options) {
+  if (action === 'delete') {
+    const trashed = await trashSkill(path, options.roots, options.dshHome)
+    return { ok: true, id: trashed.id }
+  }
+  const outcome = await toggleSkill(path, action === 'disable', options.roots, options.packageRoots ?? [])
+  return { ok: true, state: outcome.state }
+}
+
+/**
  * Apply one action to several entries, reporting each outcome.
  * @param {string[]} paths - requested entries.
  * @param {'disable' | 'enable' | 'delete'} action - the action.
@@ -693,13 +754,7 @@ export async function batchSkills(paths, action, options) {
       continue
     }
     try {
-      if (action === 'delete') {
-        const trashed = await trashSkill(path, options.roots, options.dshHome)
-        results.push({ path, ok: true, id: trashed.id })
-      } else {
-        const outcome = await toggleSkill(path, action === 'disable', options.roots, options.packageRoots ?? [])
-        results.push({ path, ok: true, state: outcome.state })
-      }
+      results.push({ path, ...(await applyAction(action, path, options)) })
     } catch (error) {
       results.push({ path, ok: false, message: messageOf(error) })
     }
@@ -917,13 +972,20 @@ export function apply(ctx) {
       const url = new URL(request.url)
       const path = url.searchParams.get('path')
       const name = url.searchParams.get('name')
-      const profiles = await profileDirs()
-      const allowed = [
-        ...rootsNow().map((root) => root.root),
-        ...(await packageRootsNow()),
-        ...profiles.map((profile) => profile.dir),
-      ]
+      const roots = rootsNow()
+      const packageRoots = await packageRootsNow()
+      const allowed = [...roots.map((root) => root.root), ...packageRoots]
       if (path !== null && path !== '') {
+        // Inside a package only its instruction files are page content; the rest
+        // of the package stays private to this page.
+        const inPackage = packageRoots.some((root) => isInside(root, path))
+        const inRoot = roots.some((root) => isInside(root.root, path))
+        if (inPackage && !inRoot) {
+          const file = basename(path)
+          if (file !== INSTRUCTION && file !== `${INSTRUCTION}${DISABLED_SUFFIX}`) {
+            return json(403, { error: 'path-not-allowed', message: 'not a SKILL.md inside the package' })
+          }
+        }
         let read
         try {
           read = await readSkillAt(path, allowed)
@@ -974,7 +1036,11 @@ export function apply(ctx) {
       const body = await bodyOf(request)
       if (body === null || typeof body.path !== 'string' || body.path === '') return json(400, { error: 'missing-path' })
       try {
-        const outcome = await toggleSkill(body.path, body.disable === true, rootsNow(), await packageRootsNow())
+        const outcome = await applyAction(body.disable === true ? 'disable' : 'enable', body.path, {
+          roots: rootsNow(),
+          packageRoots: await packageRootsNow(),
+          dshHome: homes().dshHome,
+        })
         return json(200, outcome)
       } catch (error) {
         return json(400, { error: 'toggle-failed', message: messageOf(error) })
@@ -987,7 +1053,8 @@ export function apply(ctx) {
       const body = await bodyOf(request)
       if (body === null || typeof body.path !== 'string' || body.path === '') return json(400, { error: 'missing-path' })
       try {
-        return json(200, await trashSkill(body.path, rootsNow(), homes().dshHome))
+        const outcome = await applyAction('delete', body.path, { roots: rootsNow(), dshHome: homes().dshHome })
+        return json(200, { id: outcome.id, name: basename(String(body.path)).replace(/\.md$/, '') })
       } catch (error) {
         return json(400, { error: 'delete-failed', message: messageOf(error) })
       }
@@ -997,12 +1064,22 @@ export function apply(ctx) {
       const refusal = guard(request)
       if (refusal !== null) return json(refusal === 'method-not-allowed' ? 405 : 403, { error: refusal })
       const body = await bodyOf(request)
+      if (body !== null && body.all === true) {
+        const results = await restoreAllTrash(homes().dshHome, rootsNow())
+        return json(200, { results })
+      }
       if (body === null || typeof body.id !== 'string' || body.id === '') return json(400, { error: 'missing-id' })
       try {
         return json(200, await restoreTrash(body.id, homes().dshHome, rootsNow()))
       } catch (error) {
         return json(400, { error: 'restore-failed', message: messageOf(error) })
       }
+    }
+
+    const emptyTrashHandler = async (request) => {
+      const refusal = guard(request)
+      if (refusal !== null) return json(refusal === 'method-not-allowed' ? 405 : 403, { error: refusal })
+      return json(200, await emptyTrash(homes().dshHome))
     }
 
     const trashHandler = async (request) => {
@@ -1145,6 +1222,7 @@ export function apply(ctx) {
     mountWrite(`${ROUTE_ROOT}/content`, writeHandler)
     mountWrite(`${ROUTE_ROOT}/batch`, batchHandler)
     mountWrite(`${ROUTE_ROOT}/reveal`, revealHandler)
+    mountWrite(`${ROUTE_ROOT}/trash-empty`, emptyTrashHandler)
   })
 }
 

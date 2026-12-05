@@ -14,6 +14,8 @@ window.__ModuleLoader__.load({
     const WRITE_HEADER = 'x-dsh-skills-atlas'
     /** Browser-local hidden set; hiding is a view preference only. */
     const HIDDEN_KEY = 'dsh-skills-atlas-hidden-v1'
+    /** Below this width the inline row actions collapse into the `…` menu. */
+    const COMPACT_WIDTH = 1080
 
     const zh = {
       nav: 'Skills',
@@ -44,13 +46,13 @@ window.__ModuleLoader__.load({
       colWhere: '档案 / 作用域',
       colState: '状态',
       colActions: '操作',
+      colDeleted: '删除时间',
       loading: '正在加载 skill…',
       emptyCatalog: '当前环境未发现任何 skill。',
       emptySearch: '没有匹配当前筛选条件的 skill。',
       listError: 'skill 列表加载失败。',
       retry: '重试',
       incomplete: '部分来源读取失败，列表可能不完整。',
-      view: '查看',
       edit: '编辑',
       disable: '停用',
       enable: '启用',
@@ -64,6 +66,12 @@ window.__ModuleLoader__.load({
       trashEmpty: '回收站是空的。',
       trashTitle: '回收站',
       trashRestore: '恢复',
+      trashRestoreAll: '全部恢复',
+      trashPurge: '清空回收站',
+      trashPurgeTitle: '清空回收站',
+      trashPurgeBody: '回收站里的 {count} 个条目会被永久删除，无法恢复。',
+      trashPurgeConfirm: '永久删除',
+      trashPurgeDone: '已清空 {count} 个条目',
       trashAt: '删除于 {time}',
       trashOccupied: '原位置已被占用，无法恢复。',
       hintDisable: '「停用」只把 SKILL.md 改名成 SKILL.md.disabled，文件原地保留；本机所有会话都不再加载，可随时恢复。',
@@ -95,11 +103,9 @@ window.__ModuleLoader__.load({
       failed: '操作失败：{message}',
       busy: '处理中…',
       hiddenCount: '已隐藏 {count} 个',
+      hiddenClear: '清空隐藏',
       sourceLink: '符号链接，只读',
-      issues: '问题',
-      issueFilterAll: '不看问题',
       issueFilterOnly: '只看有问题的（{count}）',
-      issueBadge: '{count} 个问题',
       issueNoFrontmatter: '缺少 frontmatter',
       issueMissingName: '缺少 name',
       issueInvalidName: 'name 不是 kebab-case',
@@ -122,7 +128,6 @@ window.__ModuleLoader__.load({
       copied: '已复制路径',
       reveal: '在文件夹中显示',
       revealed: '已在文件管理器中打开',
-      revealFailed: '无法打开文件夹：{message}',
       compactHint: '窗口较窄，操作收进了「…」菜单。',
     }
 
@@ -155,13 +160,13 @@ window.__ModuleLoader__.load({
       colWhere: 'Profile / scope',
       colState: 'State',
       colActions: 'Actions',
+      colDeleted: 'Deleted',
       loading: 'Loading skills…',
       emptyCatalog: 'No skills were found in this environment.',
       emptySearch: 'No skill matches the current filters.',
       listError: 'The skill list could not be loaded.',
       retry: 'Retry',
       incomplete: 'Some sources could not be read, so this list may be incomplete.',
-      view: 'View',
       edit: 'Edit',
       disable: 'Disable',
       enable: 'Enable',
@@ -175,6 +180,12 @@ window.__ModuleLoader__.load({
       trashEmpty: 'The trash is empty.',
       trashTitle: 'Trash',
       trashRestore: 'Restore',
+      trashRestoreAll: 'Restore all',
+      trashPurge: 'Empty trash',
+      trashPurgeTitle: 'Empty the trash',
+      trashPurgeBody: 'The {count} entries in the trash are deleted for good and cannot be restored.',
+      trashPurgeConfirm: 'Delete forever',
+      trashPurgeDone: 'Emptied {count} entries',
       trashAt: 'Deleted {time}',
       trashOccupied: 'The original location is occupied, so it cannot be restored.',
       hintDisable: 'Disable renames SKILL.md to SKILL.md.disabled in place; no session on this machine loads it until you enable it again.',
@@ -206,11 +217,9 @@ window.__ModuleLoader__.load({
       failed: 'Action failed: {message}',
       busy: 'Working…',
       hiddenCount: '{count} hidden',
+      hiddenClear: 'Clear hidden',
       sourceLink: 'Symbolic link, read-only',
-      issues: 'Problems',
-      issueFilterAll: 'Ignore problems',
       issueFilterOnly: 'Only problems ({count})',
-      issueBadge: '{count} problems',
       issueNoFrontmatter: 'Missing frontmatter',
       issueMissingName: 'Missing name',
       issueInvalidName: 'Name is not kebab-case',
@@ -233,7 +242,6 @@ window.__ModuleLoader__.load({
       copied: 'Path copied',
       reveal: 'Show in folder',
       revealed: 'Opened in the file manager',
-      revealFailed: 'Could not open the folder: {message}',
       compactHint: 'The window is narrow, so actions live behind “…”',
     }
 
@@ -466,7 +474,6 @@ window.__ModuleLoader__.load({
     /** One confirmation dialog with a focus trap. */
     function ConfirmDialog(props) {
       const t = props.t
-      const row = props.row
       const okRef = React.useRef(null)
       React.useEffect(() => {
         const previous = document.activeElement
@@ -496,13 +503,15 @@ window.__ModuleLoader__.load({
         if (event.target === event.currentTarget) props.onCancel()
       } },
       h('div', { className: 'saw-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'saw-confirm-title' },
-        h('h2', { className: 'saw-modalTitle', id: 'saw-confirm-title' }, t('confirmTitle')),
-        h('p', { className: 'saw-modalBody' }, t('confirmBody', { name: row.name })),
-        h('p', { className: 'saw-modalBody' }, h('code', { className: 'saw-path' }, row.entry ?? '')),
+        h('h2', { className: 'saw-modalTitle', id: 'saw-confirm-title' }, props.title),
+        props.body === null || props.body === undefined ? null : h('p', { className: 'saw-modalBody' }, props.body),
+        props.detail === null || props.detail === undefined
+          ? null
+          : h('p', { className: 'saw-modalBody' }, h('code', { className: 'saw-path' }, props.detail)),
         h('div', { className: 'saw-modalFoot' },
           h('button', { type: 'button', className: 'saw-btn', onClick: props.onCancel, disabled: props.busy }, t('cancel')),
           h('button', { type: 'button', className: 'saw-btn saw-btnDanger', onClick: props.onConfirm, disabled: props.busy, ref: okRef },
-            props.busy ? t('busy') : t('confirmDelete')))))
+            props.busy ? t('busy') : props.confirmLabel))))
     }
 
     /** The Skills Atlas page. */
@@ -523,6 +532,7 @@ window.__ModuleLoader__.load({
       const [view, setView] = React.useState({ mode: 'list' })
       const [banner, setBanner] = React.useState(null)
       const [pending, setPending] = React.useState(null)
+      const [purgeOpen, setPurgeOpen] = React.useState(false)
       const [busy, setBusy] = React.useState(null)
       const [toast, setToast] = React.useState(null)
       const [trash, setTrash] = React.useState({ status: 'idle', rows: [] })
@@ -544,7 +554,7 @@ window.__ModuleLoader__.load({
         if (node === null || typeof ResizeObserver === 'undefined') return
         const observer = new ResizeObserver((entries) => {
           const width = entries[0]?.contentRect?.width ?? node.clientWidth
-          setCompact(width > 0 && width < 1080)
+          setCompact(width > 0 && width < COMPACT_WIDTH)
         })
         observer.observe(node)
         return () => observer.disconnect()
@@ -603,7 +613,7 @@ window.__ModuleLoader__.load({
       }, [loadTrash])
 
       /** Run one write request, then refresh whatever it changed. */
-      const write = React.useCallback(async (route, body, key) => {
+      const write = React.useCallback(async (route, body, key, mapError) => {
         setBusy(key ?? null)
         setBanner(null)
         try {
@@ -613,7 +623,17 @@ window.__ModuleLoader__.load({
             body: JSON.stringify(body),
           })
           const payload = await response.json().catch(() => null)
-          if (!response.ok) throw new Error(payload?.message ?? `HTTP ${response.status}`)
+          if (!response.ok) {
+            const error = new Error(payload?.message ?? `HTTP ${response.status}`)
+            if (typeof mapError === 'function') {
+              const mapped = mapError(error)
+              if (typeof mapped === 'string' && mapped !== '') {
+                setBanner({ kind: 'error', text: mapped })
+                return null
+              }
+            }
+            throw error
+          }
           return payload
         } catch (error) {
           setBanner({ kind: 'error', text: t('failed', { message: messageOf(error) }) })
@@ -674,17 +694,41 @@ window.__ModuleLoader__.load({
             const restored = await write('restore', { id: outcome.id })
             if (restored !== null) notify({ kind: 'ok', text: t('restored', { path: restored.path }) })
             load()
+            loadTrash()
           },
         })
         load()
-      }, [write, load, notify, t])
+        loadTrash()
+      }, [write, load, loadTrash, notify, t])
 
       const restore = React.useCallback(async (entry) => {
-        const outcome = await write('restore', { id: entry.id }, entry.id)
+        const outcome = await write('restore', { id: entry.id }, entry.id, (error) => (
+          /occupied/i.test(messageOf(error)) ? t('trashOccupied') : undefined
+        ))
         if (outcome !== null) notify({ kind: 'ok', text: t('restored', { path: outcome.path }) })
         loadTrash()
         load()
       }, [write, loadTrash, load, notify, t])
+
+      /** Restore every trash entry that can still go back. */
+      const restoreAll = React.useCallback(async () => {
+        const payload = await write('restore', { all: true }, 'restore-all')
+        if (payload === null) return
+        const results = Array.isArray(payload.results) ? payload.results : []
+        const ok = results.filter((entry) => entry.ok === true).length
+        notify({ kind: 'ok', text: t('bulkDone', { ok: String(ok), failed: String(results.length - ok) }) })
+        loadTrash()
+        load()
+      }, [write, notify, loadTrash, load, t])
+
+      /** Drop every trash entry for good. */
+      const purge = React.useCallback(async () => {
+        const payload = await write('trash-empty', {}, 'purge')
+        setPurgeOpen(false)
+        if (payload === null) return
+        notify({ kind: 'ok', text: t('trashPurgeDone', { count: String(payload.removed ?? 0) }) })
+        loadTrash()
+      }, [write, notify, loadTrash, t])
 
       const save = React.useCallback(async (row, draft) => {
         const outcome = await write('content', { path: row.path ?? row.entry, content: draft }, row.key)
@@ -712,26 +756,6 @@ window.__ModuleLoader__.load({
         if (outcome !== null) notify({ kind: 'ok', text: t('revealed') })
       }, [write, notify, t])
 
-      /** Run one batch action over the selected, eligible rows. */
-      const runBulk = React.useCallback(async (action) => {
-        const targets = catalog.rows
-          .filter((row) => selectedSet.has(row.key))
-          .filter((row) => (action === 'delete' ? row.deletable : row.writable))
-          .map((row) => row.path ?? row.entry)
-          .filter((path) => typeof path === 'string' && path !== '')
-        if (targets.length === 0) return
-        setBulkBusy(true)
-        const payload = await write('batch', { action, paths: targets })
-        setBulkBusy(false)
-        if (payload === null) return
-        const results = Array.isArray(payload.results) ? payload.results : []
-        const ok = results.filter((entry) => entry.ok === true).length
-        notify({ kind: 'ok', text: t('bulkDone', { ok: String(ok), failed: String(results.length - ok) }) })
-        setSelected([])
-        load()
-        loadTrash()
-      }, [catalog.rows, selectedSet, write, notify, load, loadTrash, t])
-
       const availableScopes = React.useMemo(() => {
         const present = new Set(catalog.rows.map((row) => row.scope))
         return SCOPES.filter((entry) => present.has(entry))
@@ -757,6 +781,11 @@ window.__ModuleLoader__.load({
         return { enabled, disabled, hidden: hiddenCount, issues: issueCount }
       }, [catalog.rows, hiddenSet])
 
+      const hiddenRows = React.useMemo(
+        () => catalog.rows.filter((row) => hiddenSet.has(row.key)),
+        [catalog.rows, hiddenSet],
+      )
+
       const visible = React.useMemo(() => {
         const needle = query.trim().toLowerCase()
         const filtered = catalog.rows.filter((row) => {
@@ -777,6 +806,26 @@ window.__ModuleLoader__.load({
         })
         return ordered
       }, [catalog.rows, query, scope, stateFilter, profileFilter, sort, hiddenSet, showHidden, issueOnly])
+
+      /** Run one batch action over the selected, visible and eligible rows. */
+      const runBulk = React.useCallback(async (action) => {
+        const targets = visible
+          .filter((row) => selectedSet.has(row.key))
+          .filter((row) => (action === 'delete' ? row.deletable : row.writable))
+          .map((row) => row.path ?? row.entry)
+          .filter((path) => typeof path === 'string' && path !== '')
+        if (targets.length === 0) return
+        setBulkBusy(true)
+        const payload = await write('batch', { action, paths: targets })
+        setBulkBusy(false)
+        if (payload === null) return
+        const results = Array.isArray(payload.results) ? payload.results : []
+        const ok = results.filter((entry) => entry.ok === true).length
+        notify({ kind: 'ok', text: t('bulkDone', { ok: String(ok), failed: String(results.length - ok) }) })
+        setSelected([])
+        load()
+        loadTrash()
+      }, [visible, selectedSet, write, notify, load, loadTrash, t])
 
       const chip = (value, label, active, onClick) => h('button', {
         key: value,
@@ -805,32 +854,56 @@ window.__ModuleLoader__.load({
 
       const allSelected = visible.length > 0 && visible.every((row) => selectedSet.has(row.key))
 
-      const rowActions = (row) => {
-        const isBusy = busy === row.key
-        const buttons = []
-        if (!compact) {
-          if (row.writable) {
-            buttons.push(h('button', {
-              key: 'toggle',
-              type: 'button',
-              className: 'saw-mini',
-              disabled: isBusy,
-              onClick: (event) => {
-                event.stopPropagation()
-                toggle(row)
-              },
-            }, row.state === 'disabled' ? t('enable') : t('disable')))
-          }
-          if (row.deletable) {
-            buttons.push(h('button', {
-              key: 'delete', type: 'button', className: 'saw-mini', disabled: isBusy,
-              onClick: (event) => {
-                event.stopPropagation()
-                setPending(row)
-              },
-            }, t('remove')))
-          }
+      /**
+       * One action list per row, shared by the inline cell and the expanded menu.
+       * @param {any} row - the row.
+       * @returns {any[]} actions in display order.
+       */
+      const actionItems = (row) => {
+        const path = row.path ?? row.entry ?? ''
+        const items = [
+          { key: 'view', label: t('viewAction'), run: () => openRow(row) },
+        ]
+        if (row.editable) {
+          items.push({ key: 'edit', label: t('editAction'), run: () => {
+            setExpandedKey(null)
+            openRow(row)
+          } })
         }
+        if (row.writable) {
+          items.push({
+            key: 'toggle',
+            label: row.state === 'disabled' ? t('enable') : t('disable'),
+            disabled: busy === row.key,
+            run: () => toggle(row),
+          })
+        }
+        items.push({ key: 'copy', label: t('copyPath'), run: () => copyPath(path) })
+        items.push({ key: 'reveal', label: t('reveal'), disabled: path === '', run: () => reveal(path) })
+        items.push({
+          key: 'hide',
+          label: hiddenSet.has(row.key) ? t('unhide') : t('hide'),
+          run: () => commitHidden(hiddenSet.has(row.key) ? hidden.filter((key) => key !== row.key) : [...hidden, row.key]),
+        })
+        if (row.deletable) {
+          items.push({ key: 'delete', label: t('remove'), disabled: busy === row.key, run: () => setPending(row) })
+        }
+        return items
+      }
+
+      const rowActions = (row) => {
+        const inline = compact ? [] : ['toggle', 'delete']
+        const buttons = actionItems(row).filter((item) => inline.includes(item.key))
+          .map((item) => h('button', {
+            key: item.key,
+            type: 'button',
+            className: 'saw-mini',
+            disabled: item.disabled === true,
+            onClick: (event) => {
+              event.stopPropagation()
+              item.run()
+            },
+          }, item.label))
         buttons.push(h('button', {
           key: 'more',
           type: 'button',
@@ -838,7 +911,7 @@ window.__ModuleLoader__.load({
           'aria-expanded': expandedKey === row.key,
           'aria-label': t('menu'),
           title: t('menu'),
-          disabled: isBusy,
+          disabled: busy === row.key,
           onClick: (event) => {
             event.stopPropagation()
             setExpandedKey((current) => (current === row.key ? null : row.key))
@@ -850,45 +923,31 @@ window.__ModuleLoader__.load({
       /** The expanded action row shown under a selected row. */
       const expandedActions = (row) => {
         const path = row.path ?? row.entry ?? ''
-        const buttons = [
-          h('button', { key: 'view', type: 'button', className: 'saw-mini', onClick: (event) => {
-            event.stopPropagation()
-            openRow(row)
-          } }, t('viewAction')),
-        ]
-        if (row.editable) {
-          buttons.push(h('button', { key: 'edit', type: 'button', className: 'saw-mini', onClick: (event) => {
-            event.stopPropagation()
-            setExpandedKey(null)
-            openRow(row)
-          } }, t('editAction')))
-        }
-        if (compact && row.writable) {
-          buttons.push(h('button', { key: 'toggle', type: 'button', className: 'saw-mini', disabled: busy === row.key, onClick: (event) => {
-            event.stopPropagation()
-            toggle(row)
-          } }, row.state === 'disabled' ? t('enable') : t('disable')))
-        }
-        buttons.push(h('button', { key: 'copy', type: 'button', className: 'saw-mini', onClick: (event) => {
-          event.stopPropagation()
-          copyPath(path)
-        } }, t('copyPath')))
-        buttons.push(h('button', { key: 'reveal', type: 'button', className: 'saw-mini', disabled: path === '', onClick: (event) => {
-          event.stopPropagation()
-          reveal(path)
-        } }, t('reveal')))
-        buttons.push(h('button', { key: 'hide', type: 'button', className: 'saw-mini', onClick: (event) => {
-          event.stopPropagation()
-          commitHidden(hiddenSet.has(row.key) ? hidden.filter((key) => key !== row.key) : [...hidden, row.key])
-        } }, hiddenSet.has(row.key) ? t('unhide') : t('hide')))
-        if (compact && row.deletable) {
-          buttons.push(h('button', { key: 'delete', type: 'button', className: 'saw-mini', disabled: busy === row.key, onClick: (event) => {
-            event.stopPropagation()
-            setPending(row)
-          } }, t('remove')))
-        }
+        const items = actionItems(row)
+        const buttons = items
+          .filter((item) => item.key !== 'view')
+          .map((item) => h('button', {
+            key: item.key,
+            type: 'button',
+            className: 'saw-mini',
+            disabled: item.disabled === true,
+            onClick: (event) => {
+              event.stopPropagation()
+              item.run()
+            },
+          }, item.label))
         return h('tr', { key: `${row.key}:actions`, className: 'saw-expanded' },
-          h('td', { colSpan: 6 }, h('div', { className: 'saw-expandedRow' }, buttons)))
+          h('td', { colSpan: 6 }, h('div', { className: 'saw-expandedRow' },
+            h('span', { className: 'saw-path' }, path),
+            h('button', {
+              type: 'button',
+              className: 'saw-mini',
+              onClick: (event) => {
+                event.stopPropagation()
+                openRow(row)
+              },
+            }, t('viewAction')),
+            buttons)))
       }
 
       const renderList = () => {
@@ -931,7 +990,14 @@ window.__ModuleLoader__.load({
                       className: 'saw-row',
                       'data-disabled': row.state === 'disabled' ? 'true' : 'false',
                       'data-selected': selectedSet.has(row.key) ? 'true' : 'false',
+                      tabIndex: 0,
                       onClick: () => openRow(row),
+                      onKeyDown: (event) => {
+                        if (event.target !== event.currentTarget) return
+                        if (event.key !== 'Enter' && event.key !== ' ') return
+                        event.preventDefault()
+                        openRow(row)
+                      },
                     }, [
                       h('td', { key: 'select', className: 'saw-colSelect' },
                         h('input', {
@@ -1019,6 +1085,12 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'saw-btn saw-btnDanger', disabled: bulkBusy, onClick: () => runBulk('delete') }, t('bulkDelete')),
               h('button', { type: 'button', className: 'saw-btn', disabled: bulkBusy, onClick: () => setSelected([]) }, t('clearSelection'))),
           catalog.complete === false ? h('p', { className: 'saw-note' }, t('incomplete')) : null,
+          compact ? h('p', { className: 'saw-note' }, t('compactHint')) : null,
+          hiddenRows.length > 0
+            ? h('div', { className: 'saw-bulk' },
+              h('span', null, `${t('hiddenCount', { count: String(hiddenRows.length) })} · ${hiddenRows.map((row) => row.name).join(', ')}`),
+              h('button', { type: 'button', className: 'saw-btn', onClick: () => commitHidden([]) }, t('hiddenClear')))
+            : null,
           catalog.rows.length > 0 && !catalog.rows.some((row) => row.deletable)
             ? h('p', { className: 'saw-note' }, t('noDeletable'))
             : null,
@@ -1087,7 +1159,17 @@ window.__ModuleLoader__.load({
         h('div', { className: 'saw-detailHead' },
           h('button', { type: 'button', className: 'saw-btn', onClick: () => setView({ mode: 'list' }) }, t('detailBack')),
           h('h2', { className: 'saw-detailTitle' }, t('trashTitle')),
-          h('button', { type: 'button', className: 'saw-btn', onClick: loadTrash }, t('refresh'))),
+          h('button', { type: 'button', className: 'saw-btn', onClick: loadTrash }, t('refresh')),
+          h('button', {
+            type: 'button', className: 'saw-btn',
+            disabled: trash.rows.length === 0 || busy === 'restore-all',
+            onClick: restoreAll,
+          }, t('trashRestoreAll')),
+          h('button', {
+            type: 'button', className: 'saw-btn saw-btnDanger',
+            disabled: trash.rows.length === 0,
+            onClick: () => setPurgeOpen(true),
+          }, t('trashPurge'))),
         trash.status === 'loading' && trash.rows.length === 0
           ? h('div', { className: 'saw-empty' }, t('loading'))
           : trash.rows.length === 0
@@ -1096,12 +1178,15 @@ window.__ModuleLoader__.load({
               h('table', { className: 'saw-table' },
                 h('thead', null, h('tr', null, [
                   h('th', { key: 'name', scope: 'col' }, t('colName')),
-                  h('th', { key: 'path', scope: 'col' }, t('colDescription')),
+                  h('th', { key: 'path', scope: 'col' }, t('colWhere')),
+                  h('th', { key: 'at', scope: 'col' }, t('colDeleted')),
                   h('th', { key: 'actions', scope: 'col' }, t('colActions')),
                 ])),
                 h('tbody', null, trash.rows.map((entry) => h('tr', { key: entry.id, className: 'saw-row' }, [
                   h('td', { key: 'name' }, entry.name),
                   h('td', { key: 'path' }, h('code', { className: 'saw-path' }, entry.originPath)),
+                  h('td', { key: 'at', className: 'saw-note' },
+                    t('trashAt', { time: entry.at === undefined ? '' : new Date(entry.at).toLocaleString() })),
                   h('td', { key: 'actions' }, h('button', {
                     type: 'button', className: 'saw-mini', disabled: busy === entry.id,
                     onClick: () => restore(entry),
@@ -1136,11 +1221,24 @@ window.__ModuleLoader__.load({
           viewBody),
         pending === null ? null : h(ConfirmDialog, {
           t,
-          row: pending,
+          title: t('confirmTitle'),
+          body: t('confirmBody', { name: pending.name }),
+          detail: pending.entry ?? '',
+          confirmLabel: t('confirmDelete'),
           busy: busy === pending.key,
           onCancel: () => setPending(null),
           onConfirm: () => remove(pending),
         }),
+        purgeOpen ? h(ConfirmDialog, {
+          t,
+          title: t('trashPurgeTitle'),
+          body: t('trashPurgeBody', { count: String(trash.rows.length) }),
+          detail: null,
+          confirmLabel: t('trashPurgeConfirm'),
+          busy: busy === 'purge',
+          onCancel: () => setPurgeOpen(false),
+          onConfirm: purge,
+        }) : null,
         toast === null ? null : h('div', { className: 'saw-toast', 'data-kind': toast.kind, role: 'status' },
           h('span', { className: 'saw-toastText' }, toast.text),
           toast.undo === undefined ? null : h('button', {

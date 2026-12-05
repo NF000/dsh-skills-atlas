@@ -12,7 +12,7 @@ DSH 的技能注册表是只读的：provider 只负责列举和加载，没有�
 
 - **跨档案统一盘点**：注册表 + 四个技能根 + 每个档案的 npm 包，内置、用户、工作区、外部库并在同一张表里，标注所属档案。
 - **原地停用**：把 `SKILL.md` 改名为 `SKILL.md.disabled`。不移动目录、不写侧车状态文件，恢复就是反向改名；文件系统 provider 会自行重新发现。
-- **删除进可恢复回收站**：删除用户自己装的技能时，整项移入 `$DSH_HOME/.skills-atlas/trash/<id>/`，原始路径写在 `meta.json`；恢复时搬回，原位置被占用会拒绝覆盖。
+- **删除进可恢复回收站**：删除用户自己装的技能时，整项移入 `$DSH_HOME/.skills-atlas/trash/<id>/`，原始路径与删除时间写在 `meta.json`；回收站页可单条恢复或全部恢复，原位置被占用会拒绝，也可一次性清空；只保留最近 50 条。
 - **校验后编辑**：详情页可编辑指令文件，写盘前校验 frontmatter（`name` 必须 kebab-case、`description` 非空），原子写入。
 
 ## 安装
@@ -63,6 +63,7 @@ dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
 | `POST /skills-atlas/content` | `{ path, content }` 校验后原子写 |
 | `POST /skills-atlas/batch` | `{ action, paths }` 最多 200 条，返回逐条结果 |
 | `POST /skills-atlas/reveal` | `{ path }` 让系统文件管理器定位该条目 |
+| `POST /skills-atlas/trash-empty` | 永久清空回收站 |
 
 ## 开发
 
@@ -79,6 +80,15 @@ npm pack --dry-run
 - DSH `^0.2.3-alpha.2`；Node `>= 20`。
 - 在 Windows 上验证；宿主端只用 `node:` 内置模块与路径工具，macOS / Linux 理论上一致。
 - 运行时依赖：无。
+
+### 版本矩阵
+
+| DSH | 插件 | 说明 |
+| --- | --- | --- |
+| `0.2.3-alpha.2` | `0.1.x` | 已在打包版 Desktop 与 Web 客户端验证 |
+| 更早的 `0.2.x` | — | `engines.dsh` 会拒绝：本页用到的 Client slot id 可能不同 |
+
+兼容性只由 `engines.dsh` 决定，插件不声明 DSH peer 依赖。
 
 ## 许可
 
