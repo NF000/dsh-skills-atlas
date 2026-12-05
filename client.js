@@ -18,8 +18,8 @@ window.__ModuleLoader__.load({
     const COMPACT_WIDTH = 1080
 
     const zh = {
-      nav: 'Skills',
-      title: 'Skills 图鉴',
+      nav: 'Skills图鉴',
+      title: 'Skills图鉴',
       subtitle: '共 {count} 个 · 启用 {enabled} · 停用 {disabled} · 隐藏 {hidden}',
       searchPlaceholder: '搜索名称、描述、路径或档案',
       searchLabel: '搜索 skill',
