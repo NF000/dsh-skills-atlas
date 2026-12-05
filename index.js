@@ -30,6 +30,9 @@ const DISABLED_SUFFIX = '.disabled'
 /** Largest instruction file returned in full. */
 const MAX_INSTRUCTION_BYTES = 2 * 1024 * 1024
 
+/** Largest request body a write route accepts. */
+const MAX_BODY_BYTES = MAX_INSTRUCTION_BYTES + 64 * 1024
+
 /** Upper bound for one sweep. */
 const MAX_ROWS = 5000
 
@@ -925,13 +928,82 @@ export function apply(ctx) {
       }, `skills-atlas: ${path}`)
     }
 
+    /**
+     * Build the Web-Request-shaped object the write handlers read from a Node request.
+     * @param {any} req - the IncomingMessage.
+     * @param {string} bodyText - the collected body.
+     * @returns {any} a request-like object.
+     */
+    const requestShim = (req, bodyText) => ({
+      method: req.method,
+      url: `http://${req.headers.host ?? '127.0.0.1'}${req.url ?? '/'}`,
+      headers: {
+        get(name) {
+          const value = req.headers[String(name).toLowerCase()]
+          if (value === undefined) return null
+          return Array.isArray(value) ? value.join(', ') : String(value)
+        },
+      },
+      signal: undefined,
+      json: async () => (bodyText === '' ? null : JSON.parse(bodyText)),
+    })
+
+    /**
+     * Mount one write route as a full handler.
+     *
+     * Resource routes answer GET and HEAD only, so a POST registered as a
+     * resource is refused with 405 before the handler runs; write routes
+     * therefore own the Node request and response.
+     * @param {string} path - exact route path.
+     * @param {(request: any) => Promise<Response>} handle - the write handler.
+     * @returns {void}
+     */
+    const mountWrite = (path, handle) => {
+      scoped.effect(() => {
+        try {
+          return scoped.webServer.register({
+            kind: 'exact',
+            path,
+            handler: async (req, res) => {
+              const chunks = []
+              let size = 0
+              let tooLarge = false
+              for await (const chunk of req) {
+                size += chunk.length
+                if (size > MAX_BODY_BYTES) {
+                  tooLarge = true
+                  break
+                }
+                chunks.push(chunk)
+              }
+              let response
+              if (tooLarge) {
+                response = json(413, { error: 'body-too-large' })
+              } else {
+                try {
+                  response = await handle(requestShim(req, Buffer.concat(chunks).toString('utf8')))
+                } catch (error) {
+                  response = json(400, { error: 'bad-request', message: messageOf(error) })
+                }
+              }
+              res.writeHead(response.status, Object.fromEntries(response.headers))
+              res.end(await response.text())
+            },
+          })
+        } catch (error) {
+          ctx.logger?.warn?.(`skills-atlas: route "${path}" was not registered: ${messageOf(error)}`)
+          return () => {}
+        }
+      }, `skills-atlas: ${path}`)
+    }
+
     mount(`${ROUTE_ROOT}/skills`, listHandler)
     mount(`${ROUTE_ROOT}/skill`, readHandler)
-    mount(`${ROUTE_ROOT}/toggle`, toggleHandler)
-    mount(`${ROUTE_ROOT}/delete`, deleteHandler)
-    mount(`${ROUTE_ROOT}/restore`, restoreHandler)
     mount(`${ROUTE_ROOT}/trash`, trashHandler)
-    mount(`${ROUTE_ROOT}/content`, writeHandler)
+    mountWrite(`${ROUTE_ROOT}/toggle`, toggleHandler)
+    mountWrite(`${ROUTE_ROOT}/delete`, deleteHandler)
+    mountWrite(`${ROUTE_ROOT}/restore`, restoreHandler)
+    mountWrite(`${ROUTE_ROOT}/content`, writeHandler)
   })
 }
 

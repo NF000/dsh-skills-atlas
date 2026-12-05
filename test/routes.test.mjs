@@ -20,7 +20,7 @@ function mountPlugin() {
     logger: { warn() {} },
     webServer: {
       register(route) {
-        routes.set(route.path, route.resource)
+        routes.set(route.path, route)
         return () => {}
       },
     },
@@ -46,12 +46,33 @@ function mountPlugin() {
   return routes
 }
 
-const call = async (routes, requestPath, init) => {
-  const [pathname] = requestPath.split('?')
-  const handler = routes.get(pathname)
-  assert.equal(typeof handler, 'function', `route ${pathname} is mounted`)
-  const response = await handler(new Request(`http://127.0.0.1:1${requestPath}`, init))
-  return { status: response.status, body: await response.json() }
+const call = async (routes, requestPath, init = {}) => {
+  const [pathname, search] = requestPath.split('?')
+  const route = routes.get(pathname)
+  assert.ok(route, `route ${pathname} is mounted`)
+  if (route.resource !== undefined) {
+    const response = await route.resource(new Request(`http://127.0.0.1:1${requestPath}`, init))
+    return { status: response.status, body: await response.json() }
+  }
+  const { Readable } = await import('node:stream')
+  const body = init.body === undefined ? '' : String(init.body)
+  const req = Readable.from(body === '' ? [] : [Buffer.from(body)])
+  Object.assign(req, {
+    method: init.method ?? 'GET',
+    url: pathname + (search === undefined ? '' : `?${search}`),
+    headers: { host: '127.0.0.1:1', ...(init.headers ?? {}) },
+  })
+  const captured = { status: 0, text: '' }
+  const res = {
+    writeHead(status) {
+      captured.status = status
+    },
+    end(text) {
+      captured.text = text ?? ''
+    },
+  }
+  await route.handler(req, res)
+  return { status: captured.status, body: captured.text === '' ? null : JSON.parse(captured.text) }
 }
 
 const writeInit = (body) => ({

@@ -13,5 +13,8 @@
 - Browser-local "hide in list" filter, scope/state/profile filters and sorting.
 - Loopback-only mutation routes with an explicit write header, JSON body and
   same-origin check; symbolic links are read-only.
+- Write routes are registered as full HTTP handlers: the carrier answers
+  `GET`/`HEAD` for resource routes and refuses other methods with 405 before a
+  resource runs, so a resource-mounted POST could never reach its handler.
 - English and Simplified Chinese UI, one original SVG icon, no runtime
   dependencies.
