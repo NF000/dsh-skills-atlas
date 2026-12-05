@@ -102,14 +102,6 @@ window.__ModuleLoader__.load({
       hiddenCount: '已隐藏 {count} 个',
       hiddenClear: '清空隐藏',
       sourceLink: '符号链接，只读',
-      issueFilterOnly: '只看有问题的（{count}）',
-      issueNoFrontmatter: '缺少 frontmatter',
-      issueMissingName: '缺少 name',
-      issueInvalidName: 'name 不是 kebab-case',
-      issueMissingDescription: '缺少 description',
-      issueShortDescription: 'description 太短',
-      issueNameMismatch: 'name 与目录名不一致',
-      issueLink: '符号链接（只读）',
       selectAll: '全选',
       selectRow: '选择 {name}',
       selected: '已选 {count} 个',
@@ -213,14 +205,6 @@ window.__ModuleLoader__.load({
       hiddenCount: '{count} hidden',
       hiddenClear: 'Clear hidden',
       sourceLink: 'Symbolic link, read-only',
-      issueFilterOnly: 'Only problems ({count})',
-      issueNoFrontmatter: 'Missing frontmatter',
-      issueMissingName: 'Missing name',
-      issueInvalidName: 'Name is not kebab-case',
-      issueMissingDescription: 'Missing description',
-      issueShortDescription: 'Description is very short',
-      issueNameMismatch: 'Name differs from folder name',
-      issueLink: 'Symbolic link (read-only)',
       selectAll: 'Select all',
       selectRow: 'Select {name}',
       selected: '{count} selected',
@@ -300,9 +284,6 @@ window.__ModuleLoader__.load({
       'border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#4f6ef7) 30%,transparent)}',
       '.saw-expanded td{background:var(--dsw-alias-bg-layer-2,#f3f4f6)}',
       '.saw-expandedRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
-      '.saw-issueBadge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;',
-      'font-size:11px;white-space:nowrap;color:var(--dsw-alias-state-warning-primary,#b45309);',
-      'background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#b45309) 12%,transparent)}',
       '.saw-row{content-visibility:auto;contain-intrinsic-size:auto 40px;cursor:pointer}',
       '.saw-row:hover td{background:color-mix(in srgb,var(--dsw-alias-label-primary,#1f2328) 4%,transparent)}',
       '.saw-row[data-disabled="true"] td:not(.saw-colActions){opacity:.64}',
@@ -438,7 +419,6 @@ window.__ModuleLoader__.load({
         deletable: value.deletable === true,
         editable: value.editable === true,
         link: value.link === true,
-        issues: Array.isArray(value.issues) ? value.issues.filter((entry) => typeof entry === 'string') : [],
         source: typeof value.source === 'string' ? value.source : '',
       }
     }
@@ -539,7 +519,6 @@ window.__ModuleLoader__.load({
       const [bulkBusy, setBulkBusy] = React.useState(false)
       const [compact, setCompact] = React.useState(false)
       const [expandedKey, setExpandedKey] = React.useState(null)
-      const [issueOnly, setIssueOnly] = React.useState(false)
       const [filterOpen, setFilterOpen] = React.useState(false)
       const listSeq = React.useRef(0)
       const detailSeq = React.useRef(0)
@@ -783,14 +762,12 @@ window.__ModuleLoader__.load({
         let enabled = 0
         let disabled = 0
         let hiddenCount = 0
-        let issueCount = 0
         for (const row of catalog.rows) {
           if (row.state === 'disabled') disabled += 1
           else enabled += 1
           if (hiddenSet.has(row.key)) hiddenCount += 1
-          if (row.issues.length > 0) issueCount += 1
         }
-        return { enabled, disabled, hidden: hiddenCount, issues: issueCount }
+        return { enabled, disabled, hidden: hiddenCount }
       }, [catalog.rows, hiddenSet])
 
       const hiddenRows = React.useMemo(
@@ -802,14 +779,13 @@ window.__ModuleLoader__.load({
         const needle = query.trim().toLowerCase()
         const filtered = catalog.rows.filter((row) => {
           if (hiddenSet.has(row.key)) return false
-          if (issueOnly && row.issues.length === 0) return false
           if (scope !== 'all' && row.scope !== scope) return false
           if (stateFilter !== 'all' && row.state !== stateFilter) return false
           if (needle === '') return true
           return `${row.name}\n${row.description}\n${row.path ?? ''}\n${row.profile ?? 'shared'}\n${row.source}`.toLowerCase().includes(needle)
         })
         return [...filtered].sort((left, right) => left.name.localeCompare(right.name))
-      }, [catalog.rows, query, scope, stateFilter, hiddenSet, issueOnly])
+      }, [catalog.rows, query, scope, stateFilter, hiddenSet])
 
       /** Run one batch action over the selected, visible and eligible rows. */
       const runBulk = React.useCallback(async (action) => {
@@ -840,12 +816,11 @@ window.__ModuleLoader__.load({
         onClick,
       }, label)
 
-      const activeFilters = [scope !== 'all', stateFilter !== 'all', issueOnly].filter(Boolean).length
+      const activeFilters = [scope !== 'all', stateFilter !== 'all'].filter(Boolean).length
 
       const clearFilters = () => {
         setScope('all')
         setStateFilter('all')
-        setIssueOnly(false)
       }
 
       /** One compact panel instead of a row of chips in the toolbar. */
@@ -867,26 +842,9 @@ window.__ModuleLoader__.load({
             chip('enabled', t('stateEnabled'), stateFilter === 'enabled', () => setStateFilter('enabled')),
             chip('disabled', t('stateDisabled'), stateFilter === 'disabled', () => setStateFilter('disabled')),
           ]))),
-      counts.issues === 0
-        ? null
-        : h('div', { className: 'saw-filterGroup' },
-          h('div', { className: 'saw-chips' },
-            chip('issues', t('issueFilterOnly', { count: String(counts.issues) }), issueOnly, () => setIssueOnly((value) => !value)))),
       h('div', { className: 'saw-filterFoot' },
         h('button', { type: 'button', className: 'saw-btn', onClick: clearFilters }, t('resetFilters')),
         h('button', { type: 'button', className: 'saw-btn', onClick: () => setFilterOpen(false) }, t('done'))))
-
-      /** Localized label for one issue code. */
-      const issueLabel = (code) => {
-        if (code === 'no-frontmatter') return t('issueNoFrontmatter')
-        if (code === 'missing-name') return t('issueMissingName')
-        if (code === 'invalid-name') return t('issueInvalidName')
-        if (code === 'missing-description') return t('issueMissingDescription')
-        if (code === 'short-description') return t('issueShortDescription')
-        if (code === 'name-mismatch') return t('issueNameMismatch')
-        if (code === 'link') return t('issueLink')
-        return code
-      }
 
       const toggleSelect = (key) => setSelected((previous) => (
         previous.includes(key) ? previous.filter((entry) => entry !== key) : [...previous, key]
@@ -1052,13 +1010,7 @@ window.__ModuleLoader__.load({
                               event.stopPropagation()
                               openRow(row)
                             },
-                          }, row.name),
-                          row.issues.length === 0
-                            ? null
-                            : h('span', {
-                              className: 'saw-issueBadge',
-                              title: row.issues.map((code) => issueLabel(code)).join(' · '),
-                            }, `⚠ ${row.issues.length}`))),
+                          }, row.name))),
                       h('td', { key: 'desc', className: 'saw-colDesc' },
                         h('span', { className: 'saw-desc', title: row.description }, row.description)),
                       h('td', { key: 'where', className: 'saw-colWhere' },

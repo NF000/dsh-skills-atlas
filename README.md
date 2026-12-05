@@ -55,7 +55,7 @@ Restart the app once, then open **Skills** in the left sidebar. Requires DSH
 
 | Column | Meaning |
 | --- | --- |
-| Name / description | From the skill's frontmatter; a ⚠ badge counts spec problems |
+| Name / description | From the skill's frontmatter |
 | Profile / scope | `User`, `Workspace`, `Plugin` (bundled), `External` (inside a profile's npm package), and the owning profile (`desktop`, `web`, `headless`, or `Shared`) |
 | State | `Enabled`, or `Disabled` when only `SKILL.md.disabled` exists |
 | Actions | Disable/enable and delete inline, everything else behind `…` |
@@ -68,18 +68,14 @@ unreachable.
 
 Select rows with the checkbox column to disable, enable or delete several at
 once; the bulk bar runs one request and reports how many succeeded, and it only
-touches the selected rows that are still visible under the current filters. The
-⚠ badge opens a tooltip with the problems found (missing frontmatter, non-kebab
-name, name/folder mismatch, missing or very short description, symbolic link),
-and a chip filters to only the entries with problems.
+touches the selected rows that are still visible under the current filters.
 
 Hiding is a browser-local view preference kept in `localStorage`, not a disk
 change; hidden entries are listed in a small bar above the table with a
 one-click clear. Table rows are keyboard focusable and Enter or Space opens the
 detail view.
 
-Filters live behind one **Filter** button: scope, state, and a "problems only"
-shortcut. Search covers name, description, path, profile and source; the list is
+Filters live behind one **Filter** button: scope and state. Search covers name, description, path, profile and source; the list is
 always sorted by name. The button shows how many filters are active, the panel
 closes on an outside click or Escape, and **Reset** clears them all.
 Rows survive in a virtualised table, so a few hundred entries still scroll
