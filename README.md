@@ -74,12 +74,13 @@ name, name/folder mismatch, missing or very short description, symbolic link),
 and a chip filters to only the entries with problems.
 
 Hiding is a browser-local view preference kept in `localStorage`, not a disk
-change; the Filter panel offers a one-click clear of the whole hidden set. Table
-rows are keyboard focusable and Enter or Space opens the detail view.
+change; hidden entries are listed in a small bar above the table with a
+one-click clear. Table rows are keyboard focusable and Enter or Space opens the
+detail view.
 
-Filters live behind one **Filter** button: scope, state, profile and sort, plus
-"problems only" and "show hidden". Every group is the same row of chips, with no
-mixed dropdown controls. The button shows how many filters are active, the panel
+Filters live behind one **Filter** button: scope, state, and a "problems only"
+shortcut. Search covers name, description, path, profile and source; the list is
+always sorted by name. The button shows how many filters are active, the panel
 closes on an outside click or Escape, and **Reset** clears them all.
 Rows survive in a virtualised table, so a few hundred entries still scroll
 smoothly.

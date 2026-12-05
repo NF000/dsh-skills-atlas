@@ -12,7 +12,7 @@
 - Delete user-installed skills into a restorable trash (last 50 kept), with an
   undo action in the page.
 - Edit the instruction file with frontmatter validation and an atomic write.
-- Browser-local "hide in list" filter, scope/state/profile filters and sorting.
+- Browser-local "hide in list" filter with a clear-hidden bar above the table.
 - Loopback-only mutation routes with an explicit write header, JSON body and
   same-origin check; symbolic links are read-only.
 - Select rows and disable, enable or delete them in one batch (up to 200 paths
@@ -22,10 +22,10 @@
   badge counts them and a chip filters to only the affected rows.
 - `…` row menu with view, edit, copy path, show in folder and hide; the inline
   actions collapse into that menu below 1080 px.
-- The page is titled **Skills** in every locale. Scope, state, profile, sort and
-  the two toggles now sit in one **Filter** panel instead of a row of chips; the
-  button counts active filters and the panel closes on an outside click or Esc.
-  Every group uses the same chip row, with no mixed dropdown controls.
+- The page is titled **Skills** in every locale. The **Filter** panel keeps only
+  scope, state and the "problems only" shortcut; search covers the rest and the
+  list is always sorted by name. The button counts active filters and the panel
+  closes on an outside click or Esc.
 - Trash view shows when each entry was deleted, restores all entries whose
   origin is still free, and can be emptied after confirmation.
 - The hidden set is listed in the page with a one-click clear, and table rows

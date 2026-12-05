@@ -30,11 +30,6 @@ window.__ModuleLoader__.load({
       activeFilters: '已启用 {count} 个筛选条件',
       scopeLabel: '按作用域筛选',
       stateLabel: '按状态筛选',
-      profileLabel: '按档案筛选',
-      sortLabel: '排序',
-      sortName: '名称',
-      sortState: '状态',
-      sortProfile: '档案',
       all: '全部',
       scopeUser: '用户级',
       scopeWorkspace: '工作区级',
@@ -63,9 +58,6 @@ window.__ModuleLoader__.load({
       enable: '启用',
       remove: '删除',
       hide: '列表隐藏',
-      unhide: '取消隐藏',
-      showHidden: '显示已隐藏（{count}）',
-      hideHidden: '收起已隐藏',
       linkBadge: '链接',
       trash: '回收站',
       trashEmpty: '回收站是空的。',
@@ -149,11 +141,6 @@ window.__ModuleLoader__.load({
       activeFilters: '{count} filters active',
       scopeLabel: 'Filter by scope',
       stateLabel: 'Filter by state',
-      profileLabel: 'Filter by profile',
-      sortLabel: 'Sort',
-      sortName: 'Name',
-      sortState: 'State',
-      sortProfile: 'Profile',
       all: 'All',
       scopeUser: 'User',
       scopeWorkspace: 'Workspace',
@@ -182,9 +169,6 @@ window.__ModuleLoader__.load({
       enable: 'Enable',
       remove: 'Delete',
       hide: 'Hide',
-      unhide: 'Unhide',
-      showHidden: 'Show hidden ({count})',
-      hideHidden: 'Hide hidden',
       linkBadge: 'Linked',
       trash: 'Trash',
       trashEmpty: 'The trash is empty.',
@@ -282,7 +266,7 @@ window.__ModuleLoader__.load({
       '.saw-filterBtn{display:inline-flex;align-items:center;gap:6px}',
       '.saw-filterCount{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;',
       'font-size:10px;line-height:16px;color:#fff;background:var(--dsw-alias-brand-primary,#4f6ef7)}',
-      '.saw-filterPanel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:300px;max-height:min(560px,calc(100vh - 160px));',
+      '.saw-filterPanel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:260px;max-height:min(560px,calc(100vh - 160px));',
       'overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;',
       'background:var(--dsw-alias-bg-base,#fff);border:1px solid var(--dsw-alias-border-l1,#e5e7eb);box-shadow:0 16px 40px rgba(15,23,42,.18)}',
       '.saw-filterGroup{display:flex;flex-direction:column;gap:6px}',
@@ -542,9 +526,6 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = React.useState('')
       const [scope, setScope] = React.useState('all')
       const [stateFilter, setStateFilter] = React.useState('all')
-      const [profileFilter, setProfileFilter] = React.useState('all')
-      const [sort, setSort] = React.useState('name')
-      const [showHidden, setShowHidden] = React.useState(false)
       const [hidden, setHidden] = React.useState(readHidden)
       const [catalog, setCatalog] = React.useState({ status: 'loading', rows: [], complete: true, profiles: [] })
       const [view, setView] = React.useState({ mode: 'list' })
@@ -798,12 +779,6 @@ window.__ModuleLoader__.load({
         return SCOPES.filter((entry) => present.has(entry))
       }, [catalog.rows])
 
-      const profiles = React.useMemo(() => {
-        const names = new Set()
-        for (const row of catalog.rows) names.add(row.profile ?? 'shared')
-        return [...names].sort()
-      }, [catalog.rows])
-
       const counts = React.useMemo(() => {
         let enabled = 0
         let disabled = 0
@@ -826,23 +801,15 @@ window.__ModuleLoader__.load({
       const visible = React.useMemo(() => {
         const needle = query.trim().toLowerCase()
         const filtered = catalog.rows.filter((row) => {
-          if (!showHidden && hiddenSet.has(row.key)) return false
+          if (hiddenSet.has(row.key)) return false
           if (issueOnly && row.issues.length === 0) return false
           if (scope !== 'all' && row.scope !== scope) return false
           if (stateFilter !== 'all' && row.state !== stateFilter) return false
-          const profileName = row.profile ?? 'shared'
-          if (profileFilter !== 'all' && profileName !== profileFilter) return false
           if (needle === '') return true
-          return `${row.name}\n${row.description}\n${row.path ?? ''}\n${profileName}\n${row.source}`.toLowerCase().includes(needle)
+          return `${row.name}\n${row.description}\n${row.path ?? ''}\n${row.profile ?? 'shared'}\n${row.source}`.toLowerCase().includes(needle)
         })
-        const ordered = [...filtered]
-        ordered.sort((left, right) => {
-          if (sort === 'state') return left.state.localeCompare(right.state) || left.name.localeCompare(right.name)
-          if (sort === 'profile') return (left.profile ?? '').localeCompare(right.profile ?? '') || left.name.localeCompare(right.name)
-          return left.name.localeCompare(right.name)
-        })
-        return ordered
-      }, [catalog.rows, query, scope, stateFilter, profileFilter, sort, hiddenSet, showHidden, issueOnly])
+        return [...filtered].sort((left, right) => left.name.localeCompare(right.name))
+      }, [catalog.rows, query, scope, stateFilter, hiddenSet, issueOnly])
 
       /** Run one batch action over the selected, visible and eligible rows. */
       const runBulk = React.useCallback(async (action) => {
@@ -873,14 +840,11 @@ window.__ModuleLoader__.load({
         onClick,
       }, label)
 
-      const activeFilters = [scope !== 'all', stateFilter !== 'all', profileFilter !== 'all', sort !== 'name', issueOnly]
-        .filter(Boolean).length
+      const activeFilters = [scope !== 'all', stateFilter !== 'all', issueOnly].filter(Boolean).length
 
       const clearFilters = () => {
         setScope('all')
         setStateFilter('all')
-        setProfileFilter('all')
-        setSort('name')
         setIssueOnly(false)
       }
 
@@ -903,34 +867,11 @@ window.__ModuleLoader__.load({
             chip('enabled', t('stateEnabled'), stateFilter === 'enabled', () => setStateFilter('enabled')),
             chip('disabled', t('stateDisabled'), stateFilter === 'disabled', () => setStateFilter('disabled')),
           ]))),
-      profiles.length > 1
-        ? h('div', { className: 'saw-filterGroup' },
-          h('span', { className: 'saw-filterLabel' }, t('profileLabel')),
+      counts.issues === 0
+        ? null
+        : h('div', { className: 'saw-filterGroup' },
           h('div', { className: 'saw-chips' },
-            [chip('all', t('all'), profileFilter === 'all', () => setProfileFilter('all'))].concat(
-              profiles.map((entry) => chip(
-                entry,
-                entry === 'shared' ? t('shared') : entry,
-                profileFilter === entry,
-                () => setProfileFilter(entry),
-              )),
-            )))
-        : null,
-      h('div', { className: 'saw-filterGroup' },
-        h('span', { className: 'saw-filterLabel' }, t('sortLabel')),
-        h('div', { className: 'saw-chips' },
-          chip('name', t('sortName'), sort === 'name', () => setSort('name')),
-          chip('state', t('sortState'), sort === 'state', () => setSort('state')),
-          chip('profile', t('sortProfile'), sort === 'profile', () => setSort('profile')))),
-      h('div', { className: 'saw-filterGroup' },
-        counts.issues === 0
-          ? null
-          : h('div', { className: 'saw-chips' },
-            chip('issues', t('issueFilterOnly', { count: String(counts.issues) }), issueOnly, () => setIssueOnly((value) => !value))),
-        counts.hidden === 0
-          ? null
-          : h('div', { className: 'saw-chips' },
-            chip('hidden', showHidden ? t('hideHidden') : t('showHidden', { count: String(counts.hidden) }), showHidden, () => setShowHidden((value) => !value)))),
+            chip('issues', t('issueFilterOnly', { count: String(counts.issues) }), issueOnly, () => setIssueOnly((value) => !value)))),
       h('div', { className: 'saw-filterFoot' },
         h('button', { type: 'button', className: 'saw-btn', onClick: clearFilters }, t('resetFilters')),
         h('button', { type: 'button', className: 'saw-btn', onClick: () => setFilterOpen(false) }, t('done'))))
@@ -979,11 +920,7 @@ window.__ModuleLoader__.load({
         }
         items.push({ key: 'copy', label: t('copyPath'), run: () => copyPath(path) })
         items.push({ key: 'reveal', label: t('reveal'), disabled: path === '', run: () => reveal(path) })
-        items.push({
-          key: 'hide',
-          label: hiddenSet.has(row.key) ? t('unhide') : t('hide'),
-          run: () => commitHidden(hiddenSet.has(row.key) ? hidden.filter((key) => key !== row.key) : [...hidden, row.key]),
-        })
+        items.push({ key: 'hide', label: t('hide'), run: () => commitHidden([...hidden, row.key]) })
         if (row.deletable) {
           items.push({ key: 'delete', label: t('remove'), disabled: busy === row.key, run: () => setPending(row) })
         }
