@@ -282,12 +282,11 @@ window.__ModuleLoader__.load({
       '.saw-filterBtn{display:inline-flex;align-items:center;gap:6px}',
       '.saw-filterCount{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;',
       'font-size:10px;line-height:16px;color:#fff;background:var(--dsw-alias-brand-primary,#4f6ef7)}',
-      '.saw-filterPanel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:280px;max-height:min(560px,calc(100vh - 160px));',
+      '.saw-filterPanel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:300px;max-height:min(560px,calc(100vh - 160px));',
       'overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;',
       'background:var(--dsw-alias-bg-base,#fff);border:1px solid var(--dsw-alias-border-l1,#e5e7eb);box-shadow:0 16px 40px rgba(15,23,42,.18)}',
       '.saw-filterGroup{display:flex;flex-direction:column;gap:6px}',
       '.saw-filterLabel{font-size:11px;line-height:16px;font-weight:600;color:var(--dsw-alias-label-secondary,#5c6570)}',
-      '.saw-filterGroup .saw-select{width:100%;box-sizing:border-box}',
       '.saw-filterFoot{display:flex;justify-content:flex-end;gap:8px;padding-top:2px}',
       '.saw-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
       '.saw-chip{font:inherit;font-size:12px;line-height:18px;height:26px;padding:0 10px;border-radius:999px;cursor:pointer;',
@@ -295,8 +294,6 @@ window.__ModuleLoader__.load({
       '.saw-chip[data-on="true"]{color:var(--dsw-alias-label-primary,#1f2328);background:var(--dsw-alias-bg-layer-2,#f3f4f6);',
       'border-color:var(--dsw-alias-border-l2,#d9dde3);font-weight:600}',
       '.saw-chip:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4f6ef7);outline-offset:1px}',
-      '.saw-select{font:inherit;font-size:12px;height:28px;padding:0 8px;border-radius:8px;color:inherit;background:var(--dsw-alias-bg-layer-1,#fff);',
-      'border:1px solid var(--dsw-alias-border-l2,#d9dde3)}',
       '.saw-divider{width:1px;height:18px;background:var(--dsw-alias-border-l1,#e5e7eb)}',
       '.saw-note{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#5c6570)}',
       '.saw-tableWrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;',
@@ -907,25 +904,24 @@ window.__ModuleLoader__.load({
             chip('disabled', t('stateDisabled'), stateFilter === 'disabled', () => setStateFilter('disabled')),
           ]))),
       profiles.length > 1
-        ? h('label', { className: 'saw-filterGroup' },
+        ? h('div', { className: 'saw-filterGroup' },
           h('span', { className: 'saw-filterLabel' }, t('profileLabel')),
-          h('select', {
-            className: 'saw-select', value: profileFilter,
-            onChange: (event) => setProfileFilter(event.target.value),
-          }, [h('option', { key: 'all', value: 'all' }, t('all'))].concat(
-            profiles.map((entry) => h('option', { key: entry, value: entry }, entry === 'shared' ? t('shared') : entry)),
-          )))
+          h('div', { className: 'saw-chips' },
+            [chip('all', t('all'), profileFilter === 'all', () => setProfileFilter('all'))].concat(
+              profiles.map((entry) => chip(
+                entry,
+                entry === 'shared' ? t('shared') : entry,
+                profileFilter === entry,
+                () => setProfileFilter(entry),
+              )),
+            )))
         : null,
-      h('label', { className: 'saw-filterGroup' },
+      h('div', { className: 'saw-filterGroup' },
         h('span', { className: 'saw-filterLabel' }, t('sortLabel')),
-        h('select', {
-          className: 'saw-select', value: sort,
-          onChange: (event) => setSort(event.target.value),
-        }, [
-          h('option', { key: 'name', value: 'name' }, t('sortName')),
-          h('option', { key: 'state', value: 'state' }, t('sortState')),
-          h('option', { key: 'profile', value: 'profile' }, t('sortProfile')),
-        ])),
+        h('div', { className: 'saw-chips' },
+          chip('name', t('sortName'), sort === 'name', () => setSort('name')),
+          chip('state', t('sortState'), sort === 'state', () => setSort('state')),
+          chip('profile', t('sortProfile'), sort === 'profile', () => setSort('profile')))),
       h('div', { className: 'saw-filterGroup' },
         counts.issues === 0
           ? null

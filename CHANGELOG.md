@@ -23,6 +23,7 @@
 - The page is titled **Skills** in every locale. Scope, state, profile, sort and
   the two toggles now sit in one **Filter** panel instead of a row of chips; the
   button counts active filters and the panel closes on an outside click or Esc.
+  Every group uses the same chip row, with no mixed dropdown controls.
 - Trash view shows when each entry was deleted, restores all entries whose
   origin is still free, and can be emptied after confirmation.
 - The hidden set is listed in the page with a one-click clear, and table rows

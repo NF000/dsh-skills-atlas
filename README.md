@@ -76,8 +76,9 @@ change; the Filter panel offers a one-click clear of the whole hidden set. Table
 rows are keyboard focusable and Enter or Space opens the detail view.
 
 Filters live behind one **Filter** button: scope, state, profile and sort, plus
-"problems only" and "show hidden". The button shows how many filters are active,
-the panel closes on an outside click or Escape, and **Reset** clears them all.
+"problems only" and "show hidden". Every group is the same row of chips, with no
+mixed dropdown controls. The button shows how many filters are active, the panel
+closes on an outside click or Escape, and **Reset** clears them all.
 Rows survive in a virtualised table, so a few hundred entries still scroll
 smoothly.
 
