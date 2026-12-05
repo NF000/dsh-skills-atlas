@@ -149,6 +149,33 @@ test('writes validate, round-trip and refuse other entries', async () => {
   await assert.rejects(() => writeSkillContent(join(TMP, 'nope.md'), next, roots()), /known root/)
 })
 
+test('restore refuses an origin outside the skill roots', async () => {
+  const id = 'fixture-1'
+  const directory = join(DSH, '.skills-atlas', 'trash', id)
+  await mkdir(directory, { recursive: true })
+  await writeFile(join(directory, 'entry'), 'x', 'utf8')
+  await writeFile(join(directory, 'meta.json'), JSON.stringify({
+    id, name: 'escape', kind: 'file', originPath: join(TMP, 'outside.md'), at: new Date().toISOString(),
+  }), 'utf8')
+  await assert.rejects(() => restoreTrash(id, DSH, roots()), /outside the skill roots/)
+  await rm(directory, { recursive: true, force: true })
+})
+
+test('package files other than SKILL.md cannot be edited or toggled', async () => {
+  const profile = join(TMP, 'profile-edit')
+  const pkg = join(profile, 'node_modules', 'demo-pkg')
+  await mkdir(pkg, { recursive: true })
+  await writeFile(join(pkg, 'README.md'), '# readme\n', 'utf8')
+  await writeFile(join(pkg, 'SKILL.md'), '---\nname: pkg-skill\ndescription: p\n---\n', 'utf8')
+  const packageRoots = await import('../index.js').then((module) => module.packageRootsOf(profile))
+  assert.deepEqual(packageRoots, [pkg])
+  await assert.rejects(
+    () => writeSkillContent(join(pkg, 'README.md'), '---\nname: pkg-skill\ndescription: p\n---\n', roots(), packageRoots),
+    /only SKILL\.md/,
+  )
+  await assert.rejects(() => toggleSkill(join(pkg, 'README.md'), true, roots(), packageRoots), /only SKILL\.md/)
+})
+
 test('reads are confined to the known roots', async () => {
   const dir = await makeDirSkill(join(DSH, 'skills'), 'reader')
   const read = await readSkillAt(join(dir, 'SKILL.md'), [join(DSH, 'skills')])

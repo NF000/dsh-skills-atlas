@@ -16,5 +16,12 @@
 - Write routes are registered as full HTTP handlers: the carrier answers
   `GET`/`HEAD` for resource routes and refuses other methods with 405 before a
   resource runs, so a resource-mounted POST could never reach its handler.
+- Restore validates the recorded origin against the skill roots before moving
+  anything back.
+- Package edits and toggles are restricted to the package's `SKILL.md` /
+  `SKILL.md.disabled`, so a stray markdown file inside a package cannot be
+  renamed or rewritten.
+- The page reads the trash once on load, so the toolbar button shows its count
+  without opening it.
 - English and Simplified Chinese UI, one original SVG icon, no runtime
   dependencies.

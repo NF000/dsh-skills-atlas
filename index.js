@@ -484,6 +484,7 @@ export async function toggleSkill(path, disable, roots, packageRoots = []) {
   if (owner.writable !== true && owner.package !== true) throw new Error('this entry is read-only')
   const current = await instructionOf(owner)
   if (current === null) throw new Error('no instruction file found')
+  assertPackageInstruction(owner, current.file)
   if ((current.state === 'disabled') === disable) throw new Error(disable ? 'skill is already disabled' : 'skill is already enabled')
   const destination = disable ? `${current.file}${DISABLED_SUFFIX}` : current.file.replace(new RegExp(`${DISABLED_SUFFIX}$`), '')
   const exists = await stat(destination).then(() => true, () => false)
@@ -568,21 +569,39 @@ export async function listTrash(dshHome) {
  * Restore one trash entry to its recorded origin.
  * @param {string} id - trash entry id.
  * @param {string} dshHome - DSH home.
+ * @param {any[]} [roots] - mutation roots the origin must belong to.
  * @returns {Promise<{ path: string }>} restored path.
  */
-export async function restoreTrash(id, dshHome) {
+export async function restoreTrash(id, dshHome, roots = []) {
   if (!/^[a-z0-9-]+$/i.test(id)) throw new Error('invalid trash id')
   const directory = join(trashRoot(dshHome), id)
   const metaRaw = await readFile(join(directory, 'meta.json'), 'utf8').catch(() => null)
   if (metaRaw === null) throw new Error('trash entry not found')
   const meta = JSON.parse(metaRaw)
   const destination = String(meta.originPath)
+  if (roots.length > 0 && !roots.some((root) => isDirectChild(root.root, destination))) {
+    throw new Error('recorded origin is outside the skill roots')
+  }
   const exists = await stat(destination).then(() => true, () => false)
   if (exists) throw new Error(`origin already occupied: ${destination}`)
   await mkdir(dirname(destination), { recursive: true })
   await rename(join(directory, 'entry'), destination)
   await rm(directory, { recursive: true, force: true })
   return { path: destination }
+}
+
+/**
+ * Refuse a package path that is not an instruction file.
+ * @param {any} owner - owner facts.
+ * @param {string} file - the file about to change.
+ * @returns {void}
+ */
+function assertPackageInstruction(owner, file) {
+  if (owner.package !== true) return
+  const name = basename(file)
+  if (name !== INSTRUCTION && name !== `${INSTRUCTION}${DISABLED_SUFFIX}`) {
+    throw new Error('only SKILL.md files inside a package can be changed')
+  }
 }
 
 /**
@@ -602,6 +621,7 @@ export async function writeSkillContent(file, content, roots, packageRoots = [])
   const current = await instructionOf(owner)
   if (current === null) throw new Error('no instruction file found')
   if (!samePath(current.file, file)) throw new Error('edit the instruction file this entry exposes')
+  assertPackageInstruction(owner, file)
   const temp = `${file}.tmp-${process.pid}-${Date.now()}`
   await writeFile(temp, content, 'utf8')
   await rename(temp, file)
@@ -891,7 +911,7 @@ export function apply(ctx) {
       const body = await bodyOf(request)
       if (body === null || typeof body.id !== 'string' || body.id === '') return json(400, { error: 'missing-id' })
       try {
-        return json(200, await restoreTrash(body.id, homes().dshHome))
+        return json(200, await restoreTrash(body.id, homes().dshHome, rootsNow()))
       } catch (error) {
         return json(400, { error: 'restore-failed', message: messageOf(error) })
       }

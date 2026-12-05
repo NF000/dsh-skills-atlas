@@ -507,6 +507,11 @@ window.__ModuleLoader__.load({
           .catch((error) => setTrash({ status: 'error', rows: [], message: messageOf(error) }))
       }, [])
 
+      // The trash count is visible from the list, so read it once up front.
+      React.useEffect(() => {
+        loadTrash()
+      }, [loadTrash])
+
       /** Run one write request, then refresh whatever it changed. */
       const write = React.useCallback(async (route, body, key) => {
         setBusy(key ?? null)
