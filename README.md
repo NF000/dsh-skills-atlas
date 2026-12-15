@@ -1,40 +1,33 @@
 # dsh-skills-atlas
 
-Every skill a DeepSeek Harness installation can reach, in one page — plus the two
-operations the built-in registry deliberately does not offer: **turn one off**
-and **delete one you installed**.
+A small Skills manager for DeepSeek Harness. Open the Skills page to list the
+user-level and workspace-level skills on this machine, search them, disable or
+enable them, and permanently delete skills you installed yourself.
 
-![Skills atlas icon](icon.svg)
+![Skills icon](icon.svg)
 
-## Why another skills panel
+## What it does
 
-DSH keeps a read-only skill registry: providers list and load skills, nothing
-writes. That is the right default for the registry, but the day-to-day needs —
-"turn this one off for a while", "I don't use this anymore", "which skills is my
-*web* profile actually carrying?" — end up as manual file operations or as
-guesses.
+- **Lists the skills you can manage.** It reads the user skill roots
+  (`$DSH_HOME/skills`, `~/.agents/skills`) and the same pair under every
+  registered workspace, including the default working directory. Directory
+  skills (`SKILL.md`) and flat-file skills (`<name>.md`) are both listed, and
+  a disabled entry is still shown as `SKILL.md.disabled` / `<name>.md.disabled`.
+- **Disable and enable in place.** This only renames the instruction file:
+  `SKILL.md` ⇄ `SKILL.md.disabled`. Nothing moves, no sidecar file records
+  intent, and re-enabling is the inverse rename. The filesystem provider
+  rediscovers the skill on its own.
+- **Delete permanently.** Deleting a user-installed skill removes its whole
+  directory or flat file after confirmation. This cannot be undone. Workspace
+  skills, plugin-bundled skills and npm package skills cannot be deleted here.
+- **Search.** Match a skill by name, description or workspace name.
+- **Read-only links.** Symbolic links and junctions are listed but never
+  written or deleted.
 
-This plugin closes that gap with the official seams only (`ctx.skills`,
-`ctx.webServer`), no patched DSH and no shadow state:
-
-- **One inventory across profiles.** The page merges the registry with a direct
-  sweep of the four skill roots and of every profile's npm packages, so bundled,
-  user, workspace and external skills appear side by side with their owning
-  profile. A package sweep stops at one nested level and skips `examples`,
-  `demo`, `samples` and `fixtures`, so demo personas are not presented as
-  installed skills.
-- **Disable in place.** Turning a skill off renames `SKILL.md` to
-  `SKILL.md.disabled`. Nothing moves, no sidecar file records intent, and
-  re-enabling is the inverse rename. The filesystem provider notices the change
-  and re-discovers the catalog on its own.
-- **Delete into a restorable trash.** Deleting a skill you installed moves the
-  entry into `$DSH_HOME/.skills-atlas/trash/<id>/`, with its original path and
-  deletion time in `meta.json`. The trash view restores one entry or all of
-  them, refuses to overwrite an occupied original path, and can be emptied for
-  good; the newest 50 entries are kept.
-- **Edit with validation.** The detail view edits the instruction file and
-  validates the frontmatter (`name` kebab-case, non-empty `description`) before
-  an atomic write.
+This is deliberately a management page, not an inventory. It does not edit or
+display `SKILL.md` content, batch operations, keep a trash/restore bin, open a
+file manager, copy paths, hide rows, filter by scope/state, or scan
+plugin-bundled skills, npm packages or other DSH profiles.
 
 ## Install
 
@@ -51,70 +44,42 @@ dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
 Restart the app once, then open **Skills** in the left sidebar. Requires DSH
 `^0.3.0-rc.1` (declared in `engines.dsh`).
 
-## What the page shows
+## The page
 
 | Column | Meaning |
 | --- | --- |
-| Name / description | From the skill's frontmatter |
-| Profile / scope | `User`, `Workspace`, `Plugin` (bundled), `External` (inside a profile's npm package), and the owning profile (`desktop`, `web`, `headless`, or `Shared`) |
-| State | `Enabled`, or `Disabled` when only `SKILL.md.disabled` exists |
-| Actions | Disable/enable and delete inline, everything else behind `…` |
+| Name | The frontmatter `name`, falling back to the entry name |
+| Description | The frontmatter `description` |
+| Scope | `User` or `Workspace`; workspace rows also show the workspace folder |
+| State | `Enabled`, or `Disabled` when only the `.disabled` instruction exists |
+| Actions | Enable/disable, and delete for user-level skills |
 
-The `…` row menu holds the row actions: view, disable/enable, copy path, show in
-folder, hide in list, and delete (only on user-level skills). Editing starts from
-the detail page, where the file is writable. In a narrow window the inline
-disable/delete buttons collapse into that same menu, so nothing becomes
-unreachable.
-
-Select rows with the checkbox column to disable, enable or delete several at
-once; the bulk bar runs one request and reports how many succeeded, and it only
-touches the selected rows that are still visible under the current filters.
-
-Hiding is a browser-local view preference kept in `localStorage`, not a disk
-change; hidden entries are listed in a small bar above the table with a
-one-click clear. Table rows are keyboard focusable and Enter or Space opens the
-detail view.
-
-Filters live behind one **Filter** button: scope and state. Search covers name, description, path, profile and source; the list is
-always sorted by name. The button shows how many filters are active, the panel
-closes on an outside click or Escape, and **Reset** clears them all.
-Rows survive in a virtualised table, so a few hundred entries still scroll
-smoothly.
+Rows are sorted by name. The search box filters the visible rows without
+changing the list on disk. A workspace row can be disabled or enabled, but not
+deleted: workspace skills belong to their repository. A symbolic-link entry has
+no actions.
 
 ## Safety model
 
-- **Writes are confined.** Every mutation resolves to an entry that is a direct
-  child of one of the four skill roots (`$DSH_HOME/skills`, `~/.agents/skills`,
-  `<workspace>/.dsh/skills`, `<workspace>/.agents/skills`) or to a skill file
-  inside a profile package. Symbolic links and junctions are listed but
-  read-only.
-- **Requests are loopback-only.** Mutation routes reject non-loopback hosts,
-  non-POST methods, foreign `Origin` headers, non-JSON bodies and requests that
-  lack the `x-dsh-skills-atlas: 1` header. The page is the only client.
+- **Writing is confined to skill entries.** Every mutation resolves to a skill
+  entry directly inside one of the user or workspace skill roots. Symbolic
+  links and junctions are listed but read-only.
 - **Deletion is user-scoped.** Workspace skills belong to their repository and
-  bundled skills live in the app archive; both stay read-only here.
-- **Nothing is collected.** No network calls, no telemetry, no background work.
-  Disabling an external package skill renames a file inside `node_modules`; a
-  reinstall or upgrade of that package may undo it, which is why the page says
-  so.
-- **Reveal only starts the platform file manager** (`explorer /select`, `open -R`,
-  `xdg-open`) for a path that already belongs to a known root; nothing else is
-  executed.
+  stay read-only for deletion. Only user-level entries can be permanently
+  removed.
+- **Write requests are loopback-only.** The two mutation routes reject
+  non-loopback hosts, non-POST methods, foreign `Origin` headers, non-JSON
+  bodies and requests without `x-dsh-skills-atlas: 1`.
+- **Nothing else runs.** No network calls, telemetry, background jobs, file
+  manager launches or shell commands. The browser page is the only client.
 
 ## Routes
 
 | Route | Purpose |
 | --- | --- |
-| `GET /skills-atlas/skills` | Merged inventory plus per-profile counts |
-| `GET /skills-atlas/skill?path=&name=&cwd=` | One instruction file, or one registry skill |
-| `GET /skills-atlas/trash` | Trash entries, newest first |
+| `GET /skills-atlas/skills` | List user and workspace skill entries |
 | `POST /skills-atlas/toggle` | `{ path, disable }` — rename the instruction file |
-| `POST /skills-atlas/delete` | `{ path }` — user-installed entries only |
-| `POST /skills-atlas/restore` | `{ id }` — move a trash entry back |
-| `POST /skills-atlas/content` | `{ path, content }` — validated atomic write |
-| `POST /skills-atlas/batch` | `{ action, paths }` — up to 200 entries, per-path results |
-| `POST /skills-atlas/reveal` | `{ path }` — ask the OS file manager to show the entry |
-| `POST /skills-atlas/trash-empty` | Drop every trash entry for good |
+| `POST /skills-atlas/delete` | `{ path }` — permanently delete a user-level entry |
 
 ## Development
 
@@ -124,16 +89,16 @@ node --test
 npm pack --dry-run
 ```
 
-The test suite covers frontmatter parsing and validation, the inventory sweep,
-disable/enable round-trips (directory and flat-file skills), symlink refusal,
-trash and restore, edit validation, and every route including its request
-guards. It runs without DSH: the route tests apply the plugin to a fake context.
+The test suite covers frontmatter parsing, the skill-root sweep, enable/disable
+round-trips for directory and flat-file skills, permanent deletion, symlink
+refusal, and all three routes including their request guards. It runs without
+DSH: the route tests apply the plugin to a fake context.
 
 ## Compatibility
 
 - DSH `^0.3.0-rc.1`; Node `>= 20`.
 - Tested on Windows. The host half uses `node:` builtins and path helpers, so it
-  should behave on macOS and Linux; the trash and rename paths are
+  should behave on macOS and Linux; the rename and delete paths are
   platform-neutral.
 - Runtime dependencies: none.
 
@@ -141,8 +106,9 @@ guards. It runs without DSH: the route tests apply the plugin to a fake context.
 
 | DSH | Plugin | Notes |
 | --- | --- | --- |
-| `0.3.0-rc.1` | `0.1.1` | Verified on the packaged Desktop app and the Web client. |
-| `0.2.3-alpha.2` | `0.1.0` | Previous release, written against that version. |
+| `0.3.0-rc.1` | `0.2.0` | Current, simplified Skills manager. |
+| `0.3.0-rc.1` | `0.1.1` | Previous release with the larger atlas scope. |
+| `0.2.3-alpha.2` | `0.1.0` | Original release, written against that version. |
 | older `0.2.x` | — | `engines.dsh` refuses them: the Client slot ids this page uses may differ. |
 
 `engines.dsh` alone decides compatibility; the plugin declares no DSH peer

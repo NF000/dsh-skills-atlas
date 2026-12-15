@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Skills",
-    "description": "One page for every skill this DSH installation can reach: user, workspace, plugin-bundled and external package skills across the desktop, web and headless profiles. Search, filter, open a skill, edit its SKILL.md, disable or restore it by renaming SKILL.md in place, and move user skills into a trash you can restore.",
+    "description": "A small Skills management page: list user-level and workspace skills, search them, enable or disable them, and permanently delete user-installed ones. Read-only symlinks are marked; there is no file editor, trash, or plugin/other-profile inventory.",
     "detail": "docs/DETAIL.md"
   }
 }

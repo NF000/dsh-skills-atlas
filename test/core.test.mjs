@@ -1,23 +1,15 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
-  batchSkills,
-  emptyTrash,
+  deleteSkill,
   frontmatterOf,
+  instructionOf,
   inventory,
-  listTrash,
   mutationRoots,
   ownerOf,
-  readSkillAt,
-  restoreAllTrash,
-  restoreTrash,
   toggleSkill,
-  trashSkill,
-  validateSkillContent,
-  writeSkillContent,
-  instructionOf,
 } from '../index.js'
 
 const TMP = join(import.meta.dirname, '.tmp')
@@ -31,6 +23,13 @@ async function makeDirSkill(root, name, description = 'demo') {
   await mkdir(dir, { recursive: true })
   await writeFile(join(dir, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n---\n\nbody\n`, 'utf8')
   return dir
+}
+
+/** Write one enabled flat-file skill. */
+async function makeFlatSkill(root, name, description = 'flat') {
+  const file = join(root, `${name}.md`)
+  await writeFile(file, `---\nname: ${name}\ndescription: ${description}\n---\n`, 'utf8')
+  return file
 }
 
 test.beforeEach(async () => {
@@ -61,42 +60,79 @@ test('frontmatter parsing unfolds block descriptions', () => {
   assert.equal(folded.data.description, 'First line. Second line.')
 })
 
-test('content validation enforces a kebab-case name and a description', () => {
-  assert.deepEqual(validateSkillContent('---\nname: good-name\ndescription: d\n---\n'), { name: 'good-name', description: 'd' })
-  assert.throws(() => validateSkillContent('---\nname: Bad Name\ndescription: d\n---\n'), /kebab-case/)
-  assert.throws(() => validateSkillContent('---\nname: ok\ndescription: \n---\n'), /description/)
-  assert.throws(() => validateSkillContent('no fence'), /frontmatter/)
-})
-
-test('inventory finds directory, flat-file and disabled entries', async () => {
+test('inventory lists user, workspace, flat-file and disabled skills', async () => {
   await makeDirSkill(join(DSH, 'skills'), 'alpha')
-  const flat = join(AGENTS, 'skills', 'beta.md')
-  await writeFile(flat, '---\nname: beta\ndescription: flat\n---\n', 'utf8')
-  const project = await makeDirSkill(join(WORKSPACE, '.dsh', 'skills'), 'gamma')
+  await makeFlatSkill(join(AGENTS, 'skills'), 'beta')
+  await makeDirSkill(join(WORKSPACE, '.dsh', 'skills'), 'gamma')
+  const disabled = await makeDirSkill(join(DSH, 'skills'), 'delta')
+  await writeFile(join(disabled, 'SKILL.md.disabled'), await readFile(join(disabled, 'SKILL.md'), 'utf8'), 'utf8')
+  await rm(join(disabled, 'SKILL.md'))
+  await mkdir(join(DSH, 'skills', 'not-a-skill'), { recursive: true })
 
-  let rows = await inventory({ registryRows: [], roots: roots(), profiles: [] })
-  assert.deepEqual(rows.map((row) => row.name).sort(), ['alpha', 'beta', 'gamma'])
-  assert.equal(rows.find((row) => row.name === 'gamma').workspace, WORKSPACE)
+  const rows = await inventory(roots())
+  assert.deepEqual(rows.map((row) => row.name), ['alpha', 'beta', 'delta', 'gamma'])
 
-  await toggleSkill(project, true, roots())
-  rows = await inventory({ registryRows: [], roots: roots(), profiles: [] })
-  const disabled = rows.find((row) => row.name === 'gamma')
-  assert.equal(disabled.state, 'disabled')
-  assert.ok(disabled.path.endsWith('SKILL.md.disabled'))
-  assert.equal(await readFile(join(project, 'SKILL.md.disabled'), 'utf8').then((text) => text.includes('name: gamma')), true)
+  const alpha = rows.find((row) => row.name === 'alpha')
+  assert.equal(alpha.scope, 'user')
+  assert.equal(alpha.deletable, true)
+  assert.equal(alpha.writable, true)
+  assert.equal(alpha.state, 'enabled')
+  assert.equal(alpha.workspace, null)
+  assert.match(alpha.path, /SKILL\.md$/)
 
-  await toggleSkill(join(project, 'SKILL.md.disabled'), false, roots())
-  rows = await inventory({ registryRows: [], roots: roots(), profiles: [] })
-  assert.equal(rows.find((row) => row.name === 'gamma').state, 'enabled')
+  const beta = rows.find((row) => row.name === 'beta')
+  assert.equal(beta.kind, 'file')
+  assert.equal(beta.state, 'enabled')
+  assert.match(beta.path, /beta\.md$/)
+
+  const delta = rows.find((row) => row.name === 'delta')
+  assert.equal(delta.state, 'disabled')
+  assert.match(delta.path, /SKILL\.md\.disabled$/)
+
+  const gamma = rows.find((row) => row.name === 'gamma')
+  assert.equal(gamma.scope, 'workspace')
+  assert.equal(gamma.workspace, WORKSPACE)
+  assert.equal(gamma.writable, true)
+  assert.equal(gamma.deletable, false)
 })
 
-test('flat-file skills toggle by renaming the markdown file', async () => {
-  const file = join(DSH, 'skills', 'flat.md')
-  await writeFile(file, '---\nname: flat\ndescription: flat\n---\n', 'utf8')
-  await toggleSkill(file, true, roots())
-  assert.ok(await readFile(`${file}.disabled`, 'utf8'))
-  await toggleSkill(`${file}.disabled`, false, roots())
-  assert.ok(await readFile(file, 'utf8'))
+test('toggleSkill renames directory and flat-file instructions in both directions', async () => {
+  const dir = await makeDirSkill(join(DSH, 'skills'), 'alpha')
+  const flat = await makeFlatSkill(join(DSH, 'skills'), 'beta')
+
+  await toggleSkill(dir, true, roots())
+  assert.ok(await readFile(join(dir, 'SKILL.md.disabled'), 'utf8'))
+  await assert.rejects(() => readFile(join(dir, 'SKILL.md'), 'utf8'))
+  assert.equal((await inventory(roots())).find((row) => row.name === 'alpha').state, 'disabled')
+
+  await toggleSkill(join(dir, 'SKILL.md.disabled'), false, roots())
+  assert.ok(await readFile(join(dir, 'SKILL.md'), 'utf8'))
+
+  await toggleSkill(flat, true, roots())
+  assert.ok(await readFile(`${flat}.disabled`, 'utf8'))
+  await toggleSkill(`${flat}.disabled`, false, roots())
+  assert.ok(await readFile(flat, 'utf8'))
+})
+
+test('workspace skills can be toggled but not deleted', async () => {
+  const dir = await makeDirSkill(join(WORKSPACE, '.dsh', 'skills'), 'repo-owned')
+  await toggleSkill(dir, true, roots())
+  assert.equal((await inventory(roots())).find((row) => row.name === 'repo-owned').state, 'disabled')
+  await assert.rejects(() => deleteSkill(dir, roots()), /only user-installed/)
+})
+
+test('ownerOf and instructionOf resolve both entry kinds', async () => {
+  const dir = await makeDirSkill(join(DSH, 'skills'), 'owner-test')
+  const owner = await ownerOf(join(dir, 'SKILL.md'), roots())
+  assert.equal(owner.entry, dir)
+  assert.equal(owner.scope, 'user')
+  assert.equal(owner.deletable, true)
+  assert.equal((await instructionOf(owner)).state, 'enabled')
+
+  const flat = await makeFlatSkill(join(AGENTS, 'skills'), 'flat-owner')
+  const flatOwner = await ownerOf(flat, roots())
+  assert.equal(flatOwner.entry, flat)
+  assert.equal((await instructionOf(flatOwner)).state, 'enabled')
 })
 
 test('toggle refuses paths outside the roots and linked entries', async () => {
@@ -105,172 +141,42 @@ test('toggle refuses paths outside the roots and linked entries', async () => {
   await mkdir(outside, { recursive: true })
   await writeFile(join(outside, 'SKILL.md'), '---\nname: outside\ndescription: x\n---\n', 'utf8')
   const linkRoot = join(DSH, 'skills', 'linked')
-  const { symlink } = await import('node:fs/promises')
-  const linked = await symlink(outside, linkRoot, 'junction').then(() => true, () => false)
+  const linked = await symlink(outside, linkRoot, process.platform === 'win32' ? 'junction' : 'dir')
+    .then(() => true, () => false)
   if (!linked) return
+  const rows = await inventory(roots())
+  const linkedRow = rows.find((row) => row.entry === linkRoot)
+  assert.equal(linkedRow.link, true)
+  assert.equal(linkedRow.writable, false)
+  assert.equal(linkedRow.deletable, false)
   await assert.rejects(() => toggleSkill(linkRoot, true, roots()), /linked/)
 })
 
-test('ownerOf resolves instruction files and package entries', async () => {
-  const dir = await makeDirSkill(join(DSH, 'skills'), 'owner-test')
-  const owner = await ownerOf(join(dir, 'SKILL.md'), roots())
-  assert.equal(owner.entry, dir)
-  assert.equal(owner.deletable, true)
-  const instruction = await instructionOf(owner)
-  assert.equal(instruction.state, 'enabled')
-
-  const pkgProfile = join(TMP, 'profile')
-  const pkg = join(pkgProfile, 'node_modules', 'demo-pkg')
-  await mkdir(join(pkg, 'skills', 'nested'), { recursive: true })
-  await writeFile(join(pkg, 'skills', 'nested', 'SKILL.md'), '---\nname: nested\ndescription: n\n---\n', 'utf8')
-  const packageRoots = await import('../index.js').then((module) => module.packageRootsOf(pkgProfile))
-  assert.deepEqual(packageRoots, [pkg])
-  const rows = await inventory({ registryRows: [], roots: roots(), profiles: [{ name: 'web', dir: pkgProfile }] })
-  const nested = rows.find((row) => row.name === 'nested')
-  assert.equal(nested.category, 'external')
-  assert.equal(nested.profile, 'web')
-  assert.equal(nested.writable, true)
-  assert.equal(nested.deletable, false)
-})
-
-test('trash and restore round-trip a user skill', async () => {
+test('deleteSkill permanently removes user directory and flat-file skills', async () => {
   const dir = await makeDirSkill(join(DSH, 'skills'), 'disposable')
-  const trashed = await trashSkill(dir, roots(), DSH)
-  assert.match(trashed.id, /^[a-z0-9-]+$/i)
-  assert.deepEqual((await listTrash(DSH)).map((entry) => entry.name), ['disposable'])
+  const flat = await makeFlatSkill(join(AGENTS, 'skills'), 'flat-disposable')
+
+  await deleteSkill(dir, roots())
   await assert.rejects(() => readFile(join(dir, 'SKILL.md'), 'utf8'))
-  await restoreTrash(trashed.id, DSH)
-  assert.match(await readFile(join(dir, 'SKILL.md'), 'utf8'), /name: disposable/)
-  assert.deepEqual(await listTrash(DSH), [])
+  await deleteSkill(flat, roots())
+  await assert.rejects(() => readFile(flat, 'utf8'))
+  assert.deepEqual(await inventory(roots()), [])
 })
 
-test('delete is refused for workspace-owned skills', async () => {
-  const dir = await makeDirSkill(join(WORKSPACE, '.dsh', 'skills'), 'repo-owned')
-  await assert.rejects(() => trashSkill(dir, roots(), DSH), /only user-installed/)
-})
+test('deleteSkill refuses outside paths, non-skills and links', async () => {
+  await assert.rejects(() => deleteSkill(join(TMP, 'elsewhere', 'SKILL.md'), roots()), /known root/)
 
-test('writes validate, round-trip and refuse other entries', async () => {
-  const dir = await makeDirSkill(join(DSH, 'skills'), 'writable')
-  const file = join(dir, 'SKILL.md')
-  const next = '---\nname: writable\ndescription: updated\n---\n\nnew body\n'
-  await writeSkillContent(file, next, roots())
-  assert.equal(await readFile(file, 'utf8'), next)
-  await assert.rejects(() => writeSkillContent(file, '---\nname: Bad\ndescription: x\n---\n', roots()), /kebab-case/)
-  await assert.rejects(() => writeSkillContent(join(TMP, 'nope.md'), next, roots()), /known root/)
-})
+  const notSkill = join(DSH, 'skills', 'not-a-skill')
+  await mkdir(notSkill, { recursive: true })
+  await assert.rejects(() => deleteSkill(notSkill, roots()), /no instruction file/)
 
-test('restore refuses an origin outside the skill roots', async () => {
-  const id = 'fixture-1'
-  const directory = join(DSH, '.skills-atlas', 'trash', id)
-  await mkdir(directory, { recursive: true })
-  await writeFile(join(directory, 'entry'), 'x', 'utf8')
-  await writeFile(join(directory, 'meta.json'), JSON.stringify({
-    id, name: 'escape', kind: 'file', originPath: join(TMP, 'outside.md'), at: new Date().toISOString(),
-  }), 'utf8')
-  await assert.rejects(() => restoreTrash(id, DSH, roots()), /outside the skill roots/)
-  await rm(directory, { recursive: true, force: true })
-})
+  const outside = await makeDirSkill(TMP, 'outside-delete')
+  await assert.rejects(() => deleteSkill(outside, roots()), /known root/)
 
-test('package files other than SKILL.md cannot be edited or toggled', async () => {
-  const profile = join(TMP, 'profile-edit')
-  const pkg = join(profile, 'node_modules', 'demo-pkg')
-  await mkdir(pkg, { recursive: true })
-  await writeFile(join(pkg, 'README.md'), '# readme\n', 'utf8')
-  await writeFile(join(pkg, 'SKILL.md'), '---\nname: pkg-skill\ndescription: p\n---\n', 'utf8')
-  const packageRoots = await import('../index.js').then((module) => module.packageRootsOf(profile))
-  assert.deepEqual(packageRoots, [pkg])
-  await assert.rejects(
-    () => writeSkillContent(join(pkg, 'README.md'), '---\nname: pkg-skill\ndescription: p\n---\n', roots(), packageRoots),
-    /only SKILL\.md/,
-  )
-  await assert.rejects(() => toggleSkill(join(pkg, 'README.md'), true, roots(), packageRoots), /only SKILL\.md/)
-})
-
-test('inventory reports spec problems per entry', async () => {
-  const root = join(DSH, 'skills')
-  const odd = join(root, 'odd-skill')
-  await mkdir(odd, { recursive: true })
-  await writeFile(join(odd, 'SKILL.md'), '---\nname: Odd Skill\ndescription: short\n---\n', 'utf8')
-  const broken = join(root, 'no-frontmatter')
-  await mkdir(broken, { recursive: true })
-  await writeFile(join(broken, 'SKILL.md'), 'plain text, no frontmatter\n', 'utf8')
-
-  const rows = await inventory({ registryRows: [], roots: roots(), profiles: [] })
-  const oddRow = rows.find((row) => row.entry === odd)
-  assert.ok(oddRow.issues.includes('invalid-name'))
-  assert.ok(oddRow.issues.includes('name-mismatch'))
-  assert.ok(oddRow.issues.includes('short-description'))
-  const brokenRow = rows.find((row) => row.entry === broken)
-  assert.ok(brokenRow.issues.includes('no-frontmatter'))
-  assert.ok(brokenRow.issues.includes('missing-description'))
-})
-
-test('batchSkills reports each outcome and skips ineligible entries', async () => {
-  const first = await makeDirSkill(join(DSH, 'skills'), 'batch-one')
-  const second = await makeDirSkill(join(DSH, 'skills'), 'batch-two')
-  const missing = join(DSH, 'skills', 'ghost')
-
-  const results = await batchSkills([first, second, missing], 'disable', { roots: roots(), packageRoots: [], dshHome: DSH })
-  assert.equal(results.filter((result) => result.ok).length, 2)
-  assert.equal(results.find((result) => result.path === missing).ok, false)
-  assert.ok(await readFile(join(first, 'SKILL.md.disabled'), 'utf8'))
-
-  const enabled = await batchSkills([first, second], 'enable', { roots: roots(), packageRoots: [], dshHome: DSH })
-  assert.equal(enabled.every((result) => result.ok && result.state === 'enabled'), true)
-
-  const removed = await batchSkills([first, second], 'delete', { roots: roots(), packageRoots: [], dshHome: DSH })
-  assert.equal(removed.every((result) => result.ok && result.id !== undefined), true)
-  assert.deepEqual((await listTrash(DSH)).map((entry) => entry.name).sort(), ['batch-one', 'batch-two'])
-})
-
-test('trash can be emptied and restored in bulk', async () => {
-  const first = await makeDirSkill(join(DSH, 'skills'), 'bulk-a')
-  const second = await makeDirSkill(join(DSH, 'skills'), 'bulk-b')
-  await trashSkill(first, roots(), DSH)
-  await trashSkill(second, roots(), DSH)
-  const restored = await restoreAllTrash(DSH, roots())
-  assert.equal(restored.length, 2)
-  assert.equal(restored.every((entry) => entry.ok), true)
-  assert.ok(await readFile(join(first, 'SKILL.md'), 'utf8'))
-
-  await trashSkill(first, roots(), DSH)
-  await trashSkill(second, roots(), DSH)
-  const emptied = await emptyTrash(DSH)
-  assert.equal(emptied.removed, 2)
-  assert.deepEqual(await listTrash(DSH), [])
-})
-
-test('package folder naming is not held to the user-root rule', async () => {
-  const profile = join(TMP, 'profile-naming')
-  const pkg = join(profile, 'node_modules', 'named-pkg')
-  const folder = join(pkg, 'skills', 'folder-name')
-  await mkdir(folder, { recursive: true })
-  await writeFile(join(folder, 'SKILL.md'), '---\nname: different-name\ndescription: a long enough description here\n---\n', 'utf8')
-  const rows = await inventory({ registryRows: [], roots: [], profiles: [{ name: 'web', dir: profile }] })
-  const row = rows.find((entry) => entry.name === 'different-name')
-  assert.ok(row !== undefined)
-  assert.equal(row.issues.includes('name-mismatch'), false)
-})
-
-test('package examples are not installed as skills', async () => {
-  const profile = join(TMP, 'profile-examples')
-  const pkg = join(profile, 'node_modules', 'demo-pkg')
-  const demo = join(pkg, 'examples', 'demo-skill')
-  const real = join(pkg, 'skills', 'real-skill')
-  await mkdir(demo, { recursive: true })
-  await mkdir(real, { recursive: true })
-  await writeFile(join(demo, 'SKILL.md'), '---\nname: demo-skill\ndescription: a long enough demo description\n---\n', 'utf8')
-  await writeFile(join(real, 'SKILL.md'), '---\nname: real-skill\ndescription: a long enough real description\n---\n', 'utf8')
-  const rows = await inventory({ registryRows: [], roots: [], profiles: [{ name: 'web', dir: profile }] })
-  assert.equal(rows.some((entry) => entry.name === 'demo-skill'), false)
-  assert.equal(rows.some((entry) => entry.name === 'real-skill'), true)
-})
-
-test('reads are confined to the known roots', async () => {
-  const dir = await makeDirSkill(join(DSH, 'skills'), 'reader')
-  const read = await readSkillAt(join(dir, 'SKILL.md'), [join(DSH, 'skills')])
-  assert.match(read.content, /name: reader/)
-  const outside = join(TMP, 'outside.txt')
-  await writeFile(outside, 'secret', 'utf8')
-  await assert.rejects(() => readSkillAt(outside, [join(DSH, 'skills')]), /outside/)
+  const linkRoot = join(DSH, 'skills', 'linked-delete')
+  const linked = await symlink(outside, linkRoot, process.platform === 'win32' ? 'junction' : 'dir')
+    .then(() => true, () => false)
+  if (!linked) return
+  await assert.rejects(() => deleteSkill(linkRoot, roots()), /linked/)
+  assert.match(await readFile(join(outside, 'SKILL.md'), 'utf8'), /name: outside-delete/)
 })

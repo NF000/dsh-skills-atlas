@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0
+
+- Simplify the plugin to one Skills management page. The page lists user-level
+  and workspace-level skills, supports search, enables/disables them in place,
+  and permanently deletes user-installed skills after confirmation.
+- Remove the registry inventory, cross-profile and npm-package scanning,
+  editing/viewing `SKILL.md`, the trash and restore views, batch actions,
+  reveal/copy path, list hiding, filter panel, spec checks and unused profile
+  counts.
+- Delete is now permanent: there is no trash and no undo. Workspace skills
+  remain read-only for deletion.
+- The plugin now exposes only three routes:
+  `GET /skills-atlas/skills`, `POST /skills-atlas/toggle` and
+  `POST /skills-atlas/delete`.
+- Breaking for users of the removed features. Tests, READMEs and the detail
+  document describe the smaller scope.
+
 ## 0.1.1
 
 - Widen `engines.dsh` to `^0.3.0-rc.1`. DSH 0.3.0-rc.1 refused the previous
