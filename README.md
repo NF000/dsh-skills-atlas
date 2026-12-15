@@ -106,7 +106,8 @@ DSH: the route tests apply the plugin to a fake context.
 
 | DSH | Plugin | Notes |
 | --- | --- | --- |
-| `0.3.0-rc.1` | `0.2.0` | Current, simplified Skills manager. |
+| `0.3.0-rc.1` | `0.2.1` | Current; success messages disappear after a few seconds. |
+| `0.3.0-rc.1` | `0.2.0` | First simplified Skills manager. |
 | `0.3.0-rc.1` | `0.1.1` | Previous release with the larger atlas scope. |
 | `0.2.3-alpha.2` | `0.1.0` | Original release, written against that version. |
 | older `0.2.x` | — | `engines.dsh` refuses them: the Client slot ids this page uses may differ. |

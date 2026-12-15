@@ -1,6 +1,6 @@
 {
   "name": "dsh-skills-atlas",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A small Skills manager for DeepSeek Harness: list user and workspace skills, search them, enable or disable them, and permanently delete user-installed ones.",
   "license": "MIT",
   "author": "dsh-skills-atlas contributors",

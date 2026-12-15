@@ -107,7 +107,7 @@ window.__ModuleLoader__.load({
       .saw-search:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4f6ef7);outline-offset:1px}
       .saw-banner{padding:8px 10px;border-radius:8px;font-size:12px;line-height:18px;overflow-wrap:anywhere;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);background:var(--dsw-alias-bg-layer-1,#fff)}
       .saw-banner[data-kind="error"]{color:var(--dsw-alias-state-error-primary,#dc2626);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 40%,transparent)}
-      .saw-banner[data-kind="success"]{color:var(--dsw-alias-state-success-primary,#15803d);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary,#15803d) 40%,transparent)}
+      .saw-toast{position:fixed;right:20px;bottom:20px;z-index:60;max-width:min(460px,calc(100vw - 40px));padding:10px 14px;border-radius:10px;font-size:12.5px;line-height:18px;overflow-wrap:anywhere;color:var(--dsw-alias-state-success-primary,#15803d);background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary,#15803d) 40%,transparent);box-shadow:0 12px 32px rgba(15,23,42,.18)}
       .saw-tableWrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff)}
       .saw-table{width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse}
       .saw-table th{position:sticky;top:0;z-index:1;text-align:left;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dsw-alias-label-secondary,#5c6570);background:var(--dsw-alias-bg-layer-1,#fff);padding:9px 12px;border-bottom:1px solid var(--dsw-alias-border-l1,#e5e7eb)}
@@ -328,6 +328,14 @@ window.__ModuleLoader__.load({
         load()
       }, [load])
 
+      React.useEffect(() => {
+        if (banner === null || banner.kind !== 'success') return undefined
+        const timer = window.setTimeout(() => {
+          setBanner((current) => (current === banner ? null : current))
+        }, 3000)
+        return () => window.clearTimeout(timer)
+      }, [banner])
+
       const send = React.useCallback(async (route, payload, key) => {
         setBusy(key)
         try {
@@ -504,12 +512,12 @@ window.__ModuleLoader__.load({
               'aria-label': t('searchLabel'),
               onChange: (event) => setQuery(event.target.value),
             })),
-          banner === null
+          banner === null || banner.kind !== 'error'
             ? null
             : h('div', {
               className: 'saw-banner',
               'data-kind': banner.kind,
-              role: banner.kind === 'error' ? 'alert' : 'status',
+              role: 'alert',
             }, banner.text),
           body),
         pending === null
@@ -523,7 +531,10 @@ window.__ModuleLoader__.load({
             labels,
             onCancel: closeDelete,
             onConfirm: () => { void confirmDelete() },
-          }))
+          }),
+        banner !== null && banner.kind === 'success'
+          ? h('div', { className: 'saw-toast', role: 'status' }, banner.text)
+          : null)
     }
 
     return {

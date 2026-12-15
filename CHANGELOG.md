@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Enable, disable and delete success messages now appear as a floating toast
+  at the bottom right and disappear after three seconds. Errors stay inline
+  until the next action.
+
 ## 0.2.0
 
 - Simplify the plugin to one Skills management page. The page lists user-level
