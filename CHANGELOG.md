@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- Widen `engines.dsh` to `^0.3.0-rc.1`. DSH 0.3.0-rc.1 refused the previous
+  `^0.2.3-alpha.2` range with `incompatible-version`, because a caret on a
+  `0.x` range never accepts a newer minor. No code change was needed: none of
+  the Client slot ids, host services or routes this page uses changed between
+  the two versions.
+
 ## 0.1.0
 
 - First public release.

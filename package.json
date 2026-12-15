@@ -1,6 +1,6 @@
 {
   "name": "dsh-skills-atlas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inventory every skill a DSH installation can reach — user, workspace, plugin-bundled, external package and every profile — then disable, edit, delete or restore the ones you own.",
   "license": "MIT",
   "author": "dsh-skills-atlas contributors",
@@ -14,7 +14,7 @@
     "agent-skills"
   ],
   "engines": {
-    "dsh": "^0.2.3-alpha.2",
+    "dsh": "^0.3.0-rc.1",
     "node": ">=20"
   },
   "main": "./index.js",

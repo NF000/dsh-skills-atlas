@@ -49,7 +49,7 @@ dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
 ```
 
 Restart the app once, then open **Skills** in the left sidebar. Requires DSH
-`^0.2.3-alpha.2` (declared in `engines.dsh`).
+`^0.3.0-rc.1` (declared in `engines.dsh`).
 
 ## What the page shows
 
@@ -131,7 +131,7 @@ guards. It runs without DSH: the route tests apply the plugin to a fake context.
 
 ## Compatibility
 
-- DSH `^0.2.3-alpha.2`; Node `>= 20`.
+- DSH `^0.3.0-rc.1`; Node `>= 20`.
 - Tested on Windows. The host half uses `node:` builtins and path helpers, so it
   should behave on macOS and Linux; the trash and rename paths are
   platform-neutral.
@@ -141,7 +141,8 @@ guards. It runs without DSH: the route tests apply the plugin to a fake context.
 
 | DSH | Plugin | Notes |
 | --- | --- | --- |
-| `0.2.3-alpha.2` | `0.1.x` | Verified on the packaged Desktop app and the Web client. |
+| `0.3.0-rc.1` | `0.1.1` | Verified on the packaged Desktop app and the Web client. |
+| `0.2.3-alpha.2` | `0.1.0` | Previous release, written against that version. |
 | older `0.2.x` | — | `engines.dsh` refuses them: the Client slot ids this page uses may differ. |
 
 `engines.dsh` alone decides compatibility; the plugin declares no DSH peer

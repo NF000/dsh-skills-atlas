@@ -27,7 +27,7 @@ dsh plugin --profile desktop add dsh-skills-atlas
 dsh plugin --profile desktop add D:\path\to\dsh-skills-atlas
 ```
 
-装完重启一次，左侧栏出现 **Skills**。要求 DSH `^0.2.3-alpha.2`（写在 `engines.dsh`）。
+装完重启一次，左侧栏出现 **Skills**。要求 DSH `^0.3.0-rc.1`（写在 `engines.dsh`）。
 
 ## 页面说明
 
@@ -77,7 +77,7 @@ npm pack --dry-run
 
 ## 兼容性
 
-- DSH `^0.2.3-alpha.2`；Node `>= 20`。
+- DSH `^0.3.0-rc.1`；Node `>= 20`。
 - 在 Windows 上验证；宿主端只用 `node:` 内置模块与路径工具，macOS / Linux 理论上一致。
 - 运行时依赖：无。
 
@@ -85,7 +85,8 @@ npm pack --dry-run
 
 | DSH | 插件 | 说明 |
 | --- | --- | --- |
-| `0.2.3-alpha.2` | `0.1.x` | 已在打包版 Desktop 与 Web 客户端验证 |
+| `0.3.0-rc.1` | `0.1.1` | 已在打包版 Desktop 与 Web 客户端验证 |
+| `0.2.3-alpha.2` | `0.1.0` | 上一版，针对该版本开发 |
 | 更早的 `0.2.x` | — | `engines.dsh` 会拒绝：本页用到的 Client slot id 可能不同 |
 
 兼容性只由 `engines.dsh` 决定，插件不声明 DSH peer 依赖。
