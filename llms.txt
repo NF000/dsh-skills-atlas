@@ -1,0 +1,53 @@
+# dsh-skills-atlas
+
+> A focused local Skills manager for DeepSeek Harness (DSH): lists user-level and workspace-level skills, supports search and in-place enable/disable, and permanently deletes user-installed skills after confirmation.
+
+## Quick facts
+
+- Repository: https://github.com/NF000/dsh-skills-atlas
+- Package: dsh-skills-atlas (version 0.2.1)
+- Framework: DeepSeek Harness (DSH) / Cordis plugin
+- DSH requirement: `^0.3.0-rc.1`; verified with DSH `0.3.0-rc.2` on Windows
+- Node.js: `>= 20`
+- License: MIT
+- Languages: English and Simplified Chinese
+- Install from a checkout: `dsh plugin --profile desktop add ./dsh-skills-atlas`
+- Runtime dependencies: none
+- UI: a **Skills** sidebar panel
+
+## Docs
+
+- [English README](https://github.com/NF000/dsh-skills-atlas/blob/main/README.md)
+- [简体中文 README](https://github.com/NF000/dsh-skills-atlas/blob/main/README.zh.md)
+- [Detail page](https://github.com/NF000/dsh-skills-atlas/blob/main/docs/DETAIL.md)
+- [Changelog](https://github.com/NF000/dsh-skills-atlas/blob/main/CHANGELOG.md)
+- [package.json](https://github.com/NF000/dsh-skills-atlas/blob/main/package.json)
+
+## Features
+
+- Lists skills in the user roots (`$DSH_HOME/skills`, `~/.agents/skills`) and in the matching roots under registered workspaces, including the default working directory.
+- Lists directory skills (`SKILL.md`), flat-file skills (`<name>.md`), and disabled entries (`SKILL.md.disabled` / `<name>.md.disabled`).
+- Enables or disables a skill by renaming its instruction file in place; no directory moves or sidecar state.
+- Permanently deletes a user-installed skill after confirmation. Workspace skills can be toggled but not deleted; symlinks are read-only.
+- Searches by name, description, or workspace name.
+- Success messages are bottom-right toasts that disappear after three seconds; errors stay inline.
+
+## Routes
+
+- `GET /skills-atlas/skills` — list user and workspace skill entries
+- `POST /skills-atlas/toggle` — body `{ "path": "<path>", "disable": true }`
+- `POST /skills-atlas/delete` — body `{ "path": "<path>" }`
+
+Write routes require loopback access, a same-origin POST, `content-type: application/json`, and the `x-dsh-skills-atlas: 1` header.
+
+## Out of scope
+
+- No viewing or editing `SKILL.md` content, batch actions, trash/restore, file-manager reveal, path copying, row hiding, or scope/state filters.
+- No scanning of plugin-bundled skills, npm packages, or other DSH profiles; the page does not use the `ctx.skills` registry.
+- No context-menu, agent-tool, or background entries. Delete has no undo.
+
+Version 0.2.0 reduced the project from the larger 0.1.x inventory/editor/trash scope to this simple manager.
+
+## 中文摘要
+
+dsh-skills-atlas 是 DeepSeek Harness（DSH）的一个简洁 Skills 管理插件。它列出用户级和工作区级 skill，支持搜索、原地启用/停用，以及永久删除用户自己安装的 skill；工作区级 skill 不能删除，符号链接只读。要求 DSH `^0.3.0-rc.1`，删除不可恢复。

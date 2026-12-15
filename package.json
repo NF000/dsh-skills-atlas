@@ -1,17 +1,21 @@
 {
   "name": "dsh-skills-atlas",
   "version": "0.2.1",
-  "description": "A small Skills manager for DeepSeek Harness: list user and workspace skills, search them, enable or disable them, and permanently delete user-installed ones.",
+  "description": "A small Skills manager for DeepSeek Harness (DSH): list user and workspace skills, search them, enable or disable them, and permanently delete user-installed ones.",
   "license": "MIT",
   "author": "dsh-skills-atlas contributors",
   "type": "module",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
+    "deepseek",
     "dsh",
+    "cordis",
+    "cordis-plugin",
     "skills",
     "skill-manager",
-    "agent-skills"
+    "agent-skills",
+    "skill-management"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.1",
@@ -35,6 +39,7 @@
     "icon.svg",
     "README.md",
     "README.zh.md",
+    "llms.txt",
     "LICENSE",
     "CHANGELOG.md"
   ],
