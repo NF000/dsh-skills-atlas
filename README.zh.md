@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4f6ef7)](package.json)
 [![Node](https://img.shields.io/badge/Node-%3E%3D20-339933)](package.json)
+[![npm](https://img.shields.io/npm/v/dsh-skills-atlas.svg)](https://www.npmjs.com/package/dsh-skills-atlas)
 
 ![dsh-skills-atlas 图标](icon.svg)
 
@@ -15,6 +16,12 @@
 
 > [!WARNING]
 > 删除用户级 skill 会永久移除整个目录或单文件，没有回收站，也无法撤销。
+
+## 界面截图
+
+![DeepSeek Harness 中的 Skills 管理页](docs/screenshots/skills-overview.png)
+
+Skills 管理页：用户级和工作区级 skill 一览，支持搜索、启停与删除。
 
 ## 功能
 
@@ -29,7 +36,15 @@
 
 需要 DSH `^0.3.0-rc.1` 和 Node.js `>= 20`。
 
-从源码目录安装：
+从 npm 安装：
+
+```sh
+dsh plugin --profile desktop add dsh-skills-atlas
+```
+
+如果 `desktop` 不是你的 profile 名，换成实际名称即可（例如浏览器版用 `web`）。
+
+或者从源码目录安装：
 
 ```sh
 git clone https://github.com/NF000/dsh-skills-atlas.git

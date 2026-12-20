@@ -2,6 +2,9 @@
 
 ## 0.2.1
 
+- First npm release.
+- Add the Skills page screenshot, `screenshots.json`, and npm install
+  instructions to the READMEs.
 - Enable, disable and delete success messages now appear as a floating toast
   at the bottom right and disappear after three seconds. Errors stay inline
   until the next action.

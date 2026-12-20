@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4f6ef7)](package.json)
 [![Node](https://img.shields.io/badge/Node-%3E%3D20-339933)](package.json)
+[![npm](https://img.shields.io/npm/v/dsh-skills-atlas.svg)](https://www.npmjs.com/package/dsh-skills-atlas)
 
 ![dsh-skills-atlas icon](icon.svg)
 
@@ -15,6 +16,12 @@
 
 > [!WARNING]
 > Deleting a user-installed skill permanently removes its directory or flat file. There is no trash and no undo.
+
+## Screenshots
+
+![The Skills management page in DeepSeek Harness](docs/screenshots/skills-overview.png)
+
+The Skills page lists user-level and workspace-level skills, with search, enable/disable, and delete actions.
 
 ## Features
 
@@ -29,7 +36,15 @@
 
 Requires DSH `^0.3.0-rc.1` and Node.js `>= 20`.
 
-From a checkout:
+From npm:
+
+```sh
+dsh plugin --profile desktop add dsh-skills-atlas
+```
+
+Use your own profile name instead of `desktop` if needed (for example, `web`).
+
+Or from a checkout:
 
 ```sh
 git clone https://github.com/NF000/dsh-skills-atlas.git

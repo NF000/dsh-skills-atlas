@@ -6,12 +6,13 @@
 
 - Repository: https://github.com/NF000/dsh-skills-atlas
 - Package: dsh-skills-atlas (version 0.2.1)
+- npm: https://www.npmjs.com/package/dsh-skills-atlas
 - Framework: DeepSeek Harness (DSH) / Cordis plugin
 - DSH requirement: `^0.3.0-rc.1`; verified with DSH `0.3.0-rc.2` on Windows
 - Node.js: `>= 20`
 - License: MIT
 - Languages: English and Simplified Chinese
-- Install from a checkout: `dsh plugin --profile desktop add ./dsh-skills-atlas`
+- Install: `dsh plugin --profile desktop add dsh-skills-atlas`
 - Runtime dependencies: none
 - UI: a **Skills** sidebar panel
 
