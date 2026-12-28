@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+- Support DSH `0.4.0-rc.1`: read workspace skill roots from each workspace's
+  default environment (`workspaceRegistry.environments`), where DSH 0.4 moved
+  the directories formerly exposed as `Workspace.path`. Keep the old
+  `workspace.path` read as a fallback for DSH 0.3.x.
+- Widen `engines.dsh` to `^0.3.0-rc.1 || ^0.4.0-rc.1`.
+
 ## 0.2.1
 
 - First npm release.

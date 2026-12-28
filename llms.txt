@@ -5,10 +5,10 @@
 ## Quick facts
 
 - Repository: https://github.com/NF000/dsh-skills-atlas
-- Package: dsh-skills-atlas (version 0.2.1)
+- Package: dsh-skills-atlas (version 0.2.2)
 - npm: https://www.npmjs.com/package/dsh-skills-atlas
 - Framework: DeepSeek Harness (DSH) / Cordis plugin
-- DSH requirement: `^0.3.0-rc.1`; verified with DSH `0.3.0-rc.2` on Windows
+- DSH requirement: `^0.3.0-rc.1 || ^0.4.0-rc.1`; verified with DSH `0.3.0-rc.2` and `0.4.0-rc.1` on Windows
 - Node.js: `>= 20`
 - License: MIT
 - Languages: English and Simplified Chinese
@@ -51,4 +51,4 @@ Version 0.2.0 reduced the project from the larger 0.1.x inventory/editor/trash s
 
 ## 中文摘要
 
-dsh-skills-atlas 是 DeepSeek Harness（DSH）的一个简洁 Skills 管理插件。它列出用户级和工作区级 skill，支持搜索、原地启用/停用，以及永久删除用户自己安装的 skill；工作区级 skill 不能删除，符号链接只读。要求 DSH `^0.3.0-rc.1`，删除不可恢复。
+dsh-skills-atlas 是 DeepSeek Harness（DSH）的一个简洁 Skills 管理插件。它列出用户级和工作区级 skill，支持搜索、原地启用/停用，以及永久删除用户自己安装的 skill；工作区级 skill 不能删除，符号链接只读。要求 DSH `^0.3.0-rc.1 || ^0.4.0-rc.1`，删除不可恢复。

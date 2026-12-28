@@ -14,11 +14,13 @@ process.env.DSH_AGENTS_HOME = AGENTS
 const { apply, ROUTE_ROOT, WRITE_HEADER } = await import('../index.js')
 
 /** Collect the routes one apply() registers. */
-function mountPlugin() {
+function mountPlugin(overrides = {}) {
   const routes = new Map()
+  const workingDirectory = overrides.workingDirectory ?? { defaultDirectory: WORKSPACE }
+  const workspaceRegistry = overrides.workspaceRegistry ?? { list: () => [] }
   const scope = {
-    workingDirectory: { defaultDirectory: WORKSPACE },
-    workspaceRegistry: { list: () => [] },
+    workingDirectory,
+    workspaceRegistry,
     webServer: {
       register(route) {
         routes.set(route.path, route)
@@ -26,8 +28,8 @@ function mountPlugin() {
       },
     },
     get(name) {
-      if (name === 'workingDirectory') return { defaultDirectory: WORKSPACE }
-      if (name === 'workspaceRegistry') return { list: () => [] }
+      if (name === 'workingDirectory') return workingDirectory
+      if (name === 'workspaceRegistry') return workspaceRegistry
       return undefined
     },
     effect(fn) {
@@ -182,4 +184,30 @@ test('a workspace skill cannot be deleted through the route', async () => {
   assert.equal(response.body.error, 'delete-failed')
   assert.match(response.body.message, /only user-installed/)
   assert.ok(await readFile(join(dir, 'SKILL.md'), 'utf8'))
+})
+
+test('lists workspace skills from DSH 0.4 default-environment directories', async () => {
+  const environmentRoot = join(TMP, 'environment-workspace')
+  const extraRoot = join(TMP, 'environment-extra')
+  await makeDirSkill(join(environmentRoot, '.dsh', 'skills'), 'environment-skill')
+  await makeDirSkill(join(extraRoot, '.agents', 'skills'), 'extra-environment-skill')
+  const workspaceRegistry = {
+    list: () => [{ defaultEnvironmentId: 'env-1' }],
+    environments: {
+      get(id) {
+        if (id !== 'env-1') return undefined
+        return { resources: [{ kind: 'dir', path: environmentRoot }, { kind: 'dir', path: extraRoot }] }
+      },
+    },
+  }
+  const routes = mountPlugin({ workspaceRegistry })
+  const { status, body } = await list(routes)
+  assert.equal(status, 200)
+  const environmentRow = body.skills.find((row) => row.name === 'environment-skill')
+  assert.equal(environmentRow.scope, 'workspace')
+  assert.equal(environmentRow.workspace, environmentRoot)
+  assert.equal(environmentRow.writable, true)
+  assert.equal(environmentRow.deletable, false)
+  const extraRow = body.skills.find((row) => row.name === 'extra-environment-skill')
+  assert.equal(extraRow.workspace, extraRoot)
 })

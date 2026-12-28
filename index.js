@@ -132,6 +132,39 @@ export function mutationRoots(options) {
 }
 
 /**
+ * Directories one workspace contributes as skill roots.
+ *
+ * DSH 0.4 moved workspace directories into the workspace's default
+ * environment (`workspaceRegistry.environments`). Older releases kept a
+ * single `workspace.path`. Read both shapes so the plugin supports either.
+ * @param {any} registry - workspace registry, optionally with environments.
+ * @param {any} workspace - one workspace entity.
+ * @returns {string[]} absolute directory paths.
+ */
+export function workspaceDirectories(registry, workspace) {
+  if (workspace === null || typeof workspace !== 'object') return []
+  const found = []
+  if (typeof workspace.path === 'string' && workspace.path !== '') found.push(workspace.path)
+  if (typeof workspace.defaultEnvironmentId === 'string' && workspace.defaultEnvironmentId !== '') {
+    let environment
+    try {
+      environment = registry?.environments?.get?.(workspace.defaultEnvironmentId)
+    } catch {
+      environment = undefined
+    }
+    if (environment !== null && typeof environment === 'object' && Array.isArray(environment.resources)) {
+      for (const resource of environment.resources) {
+        if (resource !== null && typeof resource === 'object' && resource.kind === 'dir'
+          && typeof resource.path === 'string' && resource.path !== '') {
+          found.push(resource.path)
+        }
+      }
+    }
+  }
+  return found
+}
+
+/**
  * Resolve one entry's filesystem kind without following symlinks, then follow
  * the link only to inspect its target.
  * @param {string} path - directory or file entry.
@@ -377,10 +410,7 @@ export function apply(ctx) {
         const registry = inner.workspaceRegistry
         if (registry !== undefined && typeof registry.list === 'function') {
           for (const workspace of registry.list()) {
-            if (workspace !== null && typeof workspace === 'object'
-              && typeof workspace.path === 'string' && workspace.path !== '') {
-              found.push(workspace.path)
-            }
+            found.push(...workspaceDirectories(registry, workspace))
           }
         }
       } catch {

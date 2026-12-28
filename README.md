@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/NF000/dsh-skills-atlas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NF000/dsh-skills-atlas/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4f6ef7)](package.json)
+[![DSH](https://img.shields.io/badge/DSH-0.3.x%20%7C%200.4.x-4f6ef7)](package.json)
 [![Node](https://img.shields.io/badge/Node-%3E%3D20-339933)](package.json)
 [![npm](https://img.shields.io/npm/v/dsh-skills-atlas.svg)](https://www.npmjs.com/package/dsh-skills-atlas)
 
@@ -25,7 +25,7 @@ The Skills page lists user-level and workspace-level skills, with search, enable
 
 ## Features
 
-- **Lists manageable skills only.** Reads the user skill roots (`$DSH_HOME/skills`, `~/.agents/skills`) and the same pair under every registered workspace, including the default working directory. Directory skills (`SKILL.md`) and flat-file skills (`<name>.md`) are listed; a disabled entry is still shown as `SKILL.md.disabled` / `<name>.md.disabled`.
+- **Lists manageable skills only.** Reads the user skill roots (`$DSH_HOME/skills`, `~/.agents/skills`) and the same pair under every directory in each registered workspace's default environment, including the default working directory. Directory skills (`SKILL.md`) and flat-file skills (`<name>.md`) are listed; a disabled entry is still shown as `SKILL.md.disabled` / `<name>.md.disabled`.
 - **Enable and disable in place.** Renames only the instruction file: `SKILL.md` ⇄ `SKILL.md.disabled`. Nothing moves, no sidecar file records intent, and re-enabling is the inverse rename. The filesystem provider rediscovers the skill on its own.
 - **Permanent delete for user-installed skills.** After a confirmation, the whole skill directory or flat file is removed. Workspace skills, plugin-bundled skills and npm package skills cannot be deleted here.
 - **Search.** Filter the visible rows by skill name, description or workspace name.
@@ -34,7 +34,7 @@ The Skills page lists user-level and workspace-level skills, with search, enable
 
 ## Install
 
-Requires DSH `^0.3.0-rc.1` and Node.js `>= 20`.
+Requires DSH `^0.3.0-rc.1 || ^0.4.0-rc.1` and Node.js `>= 20`.
 
 From npm:
 
@@ -112,13 +112,14 @@ Write routes require loopback access, a same-origin POST, `content-type: applica
 
 ## Compatibility
 
-- DSH `^0.3.0-rc.1`; tested with DSH `0.3.0-rc.2` on Windows.
+- DSH `^0.3.0-rc.1 || ^0.4.0-rc.1`; tested with DSH `0.3.0-rc.2` and `0.4.0-rc.1` on Windows.
 - Node.js `>= 20`.
 - Runtime dependencies: none. The Host uses Node built-ins; the Client uses the Host-provided React.
 - The path helpers are platform-neutral, so macOS and Linux should behave the same; Windows is the tested platform.
 
 | Plugin | DSH | Scope |
 | --- | --- | --- |
+| `0.2.2` | `^0.3.0-rc.1 \|\| ^0.4.0-rc.1` | DSH 0.4 workspace-environment support |
 | `0.2.1` | `^0.3.0-rc.1` | Current simple Skills manager |
 | `0.2.0` | `^0.3.0-rc.1` | First simplified manager |
 | `0.1.1` | `^0.3.0-rc.1` | Earlier larger inventory/editor/trash scope |

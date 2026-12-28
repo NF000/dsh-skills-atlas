@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/NF000/dsh-skills-atlas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NF000/dsh-skills-atlas/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-4f6ef7)](package.json)
+[![DSH](https://img.shields.io/badge/DSH-0.3.x%20%7C%200.4.x-4f6ef7)](package.json)
 [![Node](https://img.shields.io/badge/Node-%3E%3D20-339933)](package.json)
 [![npm](https://img.shields.io/npm/v/dsh-skills-atlas.svg)](https://www.npmjs.com/package/dsh-skills-atlas)
 
@@ -25,7 +25,7 @@ Skills 管理页：用户级和工作区级 skill 一览，支持搜索、启停
 
 ## 功能
 
-- **只列出可管理的 skill。** 读取用户级技能根目录（`$DSH_HOME/skills`、`~/.agents/skills`）和每个已登记工作区下的同名目录，默认工作目录也会包含在内。目录型 skill（`SKILL.md`）和单文件 skill（`<name>.md`）都会列出；已停用的条目仍会显示为 `SKILL.md.disabled` / `<name>.md.disabled`。
+- **只列出可管理的 skill。** 读取用户级技能根目录（`$DSH_HOME/skills`、`~/.agents/skills`）以及每个已登记工作区默认环境列出的每个目录下的同名目录；默认工作目录也会包含在内。目录型 skill（`SKILL.md`）和单文件 skill（`<name>.md`）都会列出；已停用的条目仍会显示为 `SKILL.md.disabled` / `<name>.md.disabled`。
 - **原地启用/停用。** 只改指令文件名：`SKILL.md` ⇄ `SKILL.md.disabled`。不移动目录，不写侧车状态文件，恢复就是反向改名；文件系统 provider 会自行重新发现。
 - **永久删除用户级 skill。** 确认后移除整个 skill 目录或单文件。工作区级、插件包内置和 npm 包内的 skill 在这里不能删除。
 - **搜索。** 按 skill 名称、描述或工作区名过滤当前显示的行。
@@ -34,7 +34,7 @@ Skills 管理页：用户级和工作区级 skill 一览，支持搜索、启停
 
 ## 安装
 
-需要 DSH `^0.3.0-rc.1` 和 Node.js `>= 20`。
+需要 DSH `^0.3.0-rc.1 || ^0.4.0-rc.1` 和 Node.js `>= 20`。
 
 从 npm 安装：
 
@@ -112,13 +112,14 @@ Client 半侧注册一个 key 为 `skills-atlas` 的 `main` 面板，以及一�
 
 ## 兼容性
 
-- DSH `^0.3.0-rc.1`；已在 Windows 上以 DSH `0.3.0-rc.2` 验证。
+- DSH `^0.3.0-rc.1 || ^0.4.0-rc.1`；已在 Windows 上以 DSH `0.3.0-rc.2` 和 `0.4.0-rc.1` 验证。
 - Node.js `>= 20`。
 - 运行时依赖：无。Host 使用 Node 内置模块；Client 使用宿主提供的 React。
 - 路径工具与平台无关，macOS / Linux 理论上一致；Windows 是实际测试平台。
 
 | 插件 | DSH | 范围 |
 | --- | --- | --- |
+| `0.2.2` | `^0.3.0-rc.1 \|\| ^0.4.0-rc.1` | 适配 DSH 0.4 的工作区环境 |
 | `0.2.1` | `^0.3.0-rc.1` | 当前精简版 Skills 管理页 |
 | `0.2.0` | `^0.3.0-rc.1` | 首个精简版管理页 |
 | `0.1.1` | `^0.3.0-rc.1` | 之前包含完整技能盘点/编辑/回收站的范围 |

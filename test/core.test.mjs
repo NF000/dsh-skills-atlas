@@ -10,6 +10,7 @@ import {
   mutationRoots,
   ownerOf,
   toggleSkill,
+  workspaceDirectories,
 } from '../index.js'
 
 const TMP = join(import.meta.dirname, '.tmp')
@@ -179,4 +180,27 @@ test('deleteSkill refuses outside paths, non-skills and links', async () => {
   if (!linked) return
   await assert.rejects(() => deleteSkill(linkRoot, roots()), /linked/)
   assert.match(await readFile(join(outside, 'SKILL.md'), 'utf8'), /name: outside-delete/)
+})
+
+test('workspaceDirectories reads DSH 0.4 environment resources and the legacy path', () => {
+  const first = join(TMP, 'environment', 'first')
+  const second = join(TMP, 'environment', 'second')
+  const registry = {
+    environments: {
+      get(id) {
+        if (id !== 'env-1') return undefined
+        return {
+          resources: [
+            { kind: 'dir', path: first },
+            { kind: 'file', path: join(TMP, 'ignored') },
+            { kind: 'dir', path: second },
+          ],
+        }
+      },
+    },
+  }
+  assert.deepEqual(workspaceDirectories(registry, { defaultEnvironmentId: 'env-1' }), [first, second])
+  assert.deepEqual(workspaceDirectories(registry, { path: first }), [first])
+  assert.deepEqual(workspaceDirectories(registry, { defaultEnvironmentId: 'unknown' }), [])
+  assert.deepEqual(workspaceDirectories(registry, null), [])
 })
